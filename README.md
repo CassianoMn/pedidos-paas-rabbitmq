@@ -243,10 +243,32 @@ Seminario2_TEES/
 
 ## 6. Prints do Sistema Funcionando (`docs/prints/`)
 
-> Consulte o checklist completo em [docs/prints/README.md](docs/prints/README.md) para anexar as capturas definitivas antes da apresentação:
-- **Painel CloudAMQP (Management UI):** vhost, exchanges (`pedidos.exchange`, `pedidos.dlx`), fila principal e `pedidos.dlq`.
-- **Painel Web da Demo:** execução do comparativo `202 Accepted` vs. `201 Created`, rajada de 25 mensagens e inspeção da DLQ.
-- **Terminal do Consumer Worker:** logs de `[Worker][ACK]` e `[Worker][NACK -> DLQ]` em tempo real.
+> Checklist de evidências em [docs/prints/README.md](docs/prints/README.md) (incluindo o vídeo opcional do Plano B).
+
+### 6.1. Painel CloudAMQP — Topologia e Filas
+Management UI no CloudAMQP exibindo o `vhost`, as exchanges (`pedidos.exchange` e `pedidos.dlx`) e as filas (`pedidos.processamento.queue` e `pedidos.dlq`) configuradas.
+
+![Painel CloudAMQP com topologia e filas](docs/prints/01-cloudamqp-painel-topologia.png)
+
+### 6.2. Painel Web — Fluxo Feliz e Comparativo Síncrono vs. Assíncrono
+Painel Web demonstrando a resposta imediata `202 Accepted` no fluxo assíncrono em contraste com o bloqueio `201 Created` do endpoint síncrono.
+
+![Painel Web fluxo feliz e comparativo](docs/prints/02-painel-web-fluxo-feliz.png)
+
+### 6.3. Rajada de Carga — Fila Retendo Mensagens (Cena 3)
+Acúmulo de mensagens em estado `Ready` na fila `pedidos.processamento.queue` com o Worker pausado e esvaziamento controlado com `Prefetch=1` ao retomar o consumo.
+
+![Rajada de carga com fila retendo mensagens](docs/prints/03-rajada-fila-retendo-mensagens.png)
+
+### 6.4. Terminal do Consumer Worker — Logs de ACK e NACK
+Execução do Worker em tempo real registrando confirmações (`[Worker][ACK]`) e rejeições sem reenfileiramento (`[Worker][NACK -> DLQ]` com `requeue=false`).
+
+![Terminal do Consumer Worker com logs de ACK e NACK](docs/prints/04-terminal-worker-ack-e-nack.png)
+
+### 6.5. Dead Letter Queue (DLQ) — Payload e Cabeçalho `x-death`
+Mensagem estacionada em `pedidos.dlq` com metadados de falha e cabeçalho `x-death`, pronta para auditoria ou reprocessamento.
+
+![Inspeção da DLQ com payload e cabeçalho x-death](docs/prints/05-dlq-payload-inspecionado.png)
 
 ---
 
