@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "Seminário 2 - PaaS RabbitMQ (Pedidos E-commerce)",
+    "_postman_id": "2c8d4f8a-91d3-4f88-9b70-9c56b7d1a001",
+    "description": "Coleção oficial da Demonstração ao Vivo (Cenas 1 a 4 e comparativo Síncrono vs. Assíncrono).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Saúde da API e Topologia (Cena 1)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "2. Criar Pedido Assíncrono - 202 Accepted (Cena 2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": {\n    \"nome\": \"Cassiano Menezes\",\n    \"email\": \"cassiano@pedidos-demo.dev\"\n  },\n  \"itens\": [\n    {\n      \"produto\": \"Teclado Mecânico Sem Fio\",\n      \"quantidade\": 1,\n      \"precoUnitario\": 349.90\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/pedidos"
+      }
+    },
+    {
+      "name": "3. Criar Pedido Síncrono Bloqueante - 201 Created (Slide 24)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": {\n    \"nome\": \"Luidy Vitor\",\n    \"email\": \"luidy@pedidos-demo.dev\"\n  },\n  \"itens\": [\n    {\n      \"produto\": \"Fone Bluetooth Studio\",\n      \"quantidade\": 1,\n      \"precoUnitario\": 279.90\n    }\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/pedidos/sincrono"
+      }
+    },
+    {
+      "name": "4. Rajada de 25 Pedidos (Cena 3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantidade\": 25,\n  \"incluirFalhas\": 0,\n  \"produto\": \"Kit Demonstração PaaS RabbitMQ\",\n  \"valorTotal\": 149.90\n}"
+        },
+        "url": "{{baseUrl}}/api/pedidos/lote"
+      }
+    },
+    {
+      "name": "5. Pedido com Falha Controlada -> DLQ (Cena 4)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cliente\": {\n    \"nome\": \"Luiz Augusto (Teste DLQ)\",\n    \"email\": \"luiz@pedidos-demo.dev\"\n  },\n  \"itens\": [\n    {\n      \"produto\": \"Pedido com Falha Controlada\",\n      \"quantidade\": 1,\n      \"precoUnitario\": 120.00\n    }\n  ],\n  \"simularFalha\": true,\n  \"motivoFalha\": \"Falha simulada na Cena 4 para roteamento via NACK para pedidos.dlq.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pedidos"
+      }
+    },
+    {
+      "name": "6. Inspecionar Mensagens na DLQ (Cena 4)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dlq/peek?limit=10"
+      }
+    }
+  ]
+}

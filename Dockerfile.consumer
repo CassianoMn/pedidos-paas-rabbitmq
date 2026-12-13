@@ -1,0 +1,18 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY src ./src
+
+RUN chown -R node:node /app
+USER node
+
+ENV NODE_ENV=production
+ENV WORKER_HEALTH_PORT=3001
+
+EXPOSE 3001
+
+CMD ["node", "src/consumer/worker.js"]

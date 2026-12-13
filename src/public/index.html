@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Pedidos Assíncronos | PaaS e RabbitMQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="5" fill="#FF6600" />
+            <rect x="6" y="7" width="4" height="10" rx="1" fill="#FFFFFF" />
+            <rect x="12" y="7" width="3" height="5" rx="1" fill="#FFFFFF" />
+            <rect x="12" y="14" width="6" height="3" rx="1" fill="#FFFFFF" />
+          </svg>
+        </span>
+        <span class="brand-title">Pedidos PaaS · Console RabbitMQ</span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="broker-status-inline" class="status-indicator status-pending">Verificando broker</span>
+        <button id="btn-refresh-health" type="button" class="btn-secondary">Atualizar telemetria</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-workspace">
+    <section class="console-header">
+      <h1>Processamento assíncrono de pedidos com RabbitMQ</h1>
+      <p class="subtitle">
+        Console operacional para acompanhar publicação persistente, retenção em fila com Prefetch e roteamento de falhas para a Dead Letter Queue.
+      </p>
+    </section>
+
+    <div id="tls-warning-banner" class="alert-banner" hidden></div>
+
+    <section class="metrics-strip" aria-label="Telemetria em tempo real">
+      <div class="metric-cell">
+        <span class="metric-label">Conexão com o broker</span>
+        <strong id="metric-broker" class="metric-value">Desconectado</strong>
+        <span id="metric-broker-sub" class="metric-detail mono">aguardando leitura</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Fila principal (ready / consumers)</span>
+        <strong id="metric-main-queue" class="metric-value tabular-nums">0 / 0</strong>
+        <span class="metric-detail mono">pedidos.processamento.queue</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Latência 202 vs. síncrono</span>
+        <strong id="metric-latency" class="metric-value tabular-nums">Sem medições</strong>
+        <span id="metric-latency-sub" class="metric-detail">execute um envio para comparar</span>
+      </div>
+      <div class="metric-cell">
+        <span class="metric-label">Dead Letter Queue (DLQ)</span>
+        <strong id="metric-dlq" class="metric-value tabular-nums">0 mensagens</strong>
+        <span class="metric-detail mono">pedidos.dlq</span>
+      </div>
+    </section>
+
+    <section class="topology-section" aria-label="Diagrama interativo de fluxo AMQP">
+      <div class="section-head">
+        <h2>Fluxo em tempo real da topologia AMQP</h2>
+        <span id="flow-caption" class="flow-caption">Aguardando disparo de pedido</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="topology-svg" viewBox="0 0 980 190" role="img" aria-label="Fluxo Producer, Exchange, Queue, Consumer e Dead Letter Queue">
+          <defs>
+            <marker id="arrow-neutral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#94A3B8" />
+            </marker>
+            <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#FF6600" />
+            </marker>
+            <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#B91C1C" />
+            </marker>
+            <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#15803D" />
+            </marker>
+          </defs>
+
+          <!-- Linhas de ligação -->
+          <path id="edge-producer-exchange" class="flow-edge" d="M165 62 L235 62" marker-end="url(#arrow-neutral)" />
+          <path id="edge-exchange-queue" class="flow-edge" d="M405 62 L495 62" marker-end="url(#arrow-neutral)" />
+          <path id="edge-queue-worker" class="flow-edge" d="M685 62 L755 62" marker-end="url(#arrow-neutral)" />
+          <path id="edge-worker-dlx" class="flow-edge" d="M845 96 L845 142 L685 142" marker-end="url(#arrow-neutral)" />
+          <path id="edge-dlx-dlq" class="flow-edge" d="M495 142 L405 142" marker-end="url(#arrow-neutral)" />
+
+          <text x="200" y="50" class="edge-label">JSON</text>
+          <text x="450" y="50" class="edge-label">pedido.criado</text>
+          <text x="720" y="50" class="edge-label">QoS</text>
+          <text x="765" y="132" class="edge-label">NACK (requeue=false)</text>
+          <text x="450" y="132" class="edge-label">pedido.falha</text>
+
+          <!-- Nós -->
+          <g id="node-producer" class="flow-node" transform="translate(15, 28)">
+            <rect width="150" height="68" rx="8" />
+            <text x="75" y="29" class="node-title">Producer API</text>
+            <text x="75" y="48" class="node-sub">POST /api/pedidos</text>
+          </g>
+
+          <g id="node-exchange" class="flow-node" transform="translate(235, 28)">
+            <rect width="170" height="68" rx="8" />
+            <text x="85" y="29" class="node-title">pedidos.exchange</text>
+            <text x="85" y="48" class="node-sub">direct · durable</text>
+          </g>
+
+          <g id="node-queue" class="flow-node" transform="translate(495, 28)">
+            <rect width="190" height="68" rx="8" />
+            <text x="95" y="29" class="node-title">pedidos.processamento</text>
+            <text x="95" y="48" class="node-sub">fila principal + DLX</text>
+          </g>
+
+          <g id="node-worker" class="flow-node" transform="translate(755, 28)">
+            <rect width="180" height="68" rx="8" />
+            <text x="90" y="29" class="node-title">Consumer Worker</text>
+            <text x="90" y="48" class="node-sub">noAck: false (manual)</text>
+          </g>
+
+          <g id="node-dlx" class="flow-node" transform="translate(495, 108)">
+            <rect width="190" height="68" rx="8" />
+            <text x="95" y="29" class="node-title">pedidos.dlx</text>
+            <text x="95" y="48" class="node-sub">Dead Letter Exchange</text>
+          </g>
+
+          <g id="node-dlq" class="flow-node" transform="translate(235, 108)">
+            <rect width="170" height="68" rx="8" />
+            <text x="85" y="29" class="node-title">pedidos.dlq</text>
+            <text x="85" y="48" class="node-sub">Dead Letter Queue</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="controls-column">
+        <div class="tablist" role="tablist" aria-label="Cenas da demonstração ao vivo">
+          <button type="button" role="tab" class="tab-btn active" aria-selected="true" data-tab="single">
+            Pedido único (Cena 2)
+          </button>
+          <button type="button" role="tab" class="tab-btn" aria-selected="false" data-tab="compare">
+            Síncrono vs. 202
+          </button>
+          <button type="button" role="tab" class="tab-btn" aria-selected="false" data-tab="burst">
+            Rajada de carga (Cena 3)
+          </button>
+          <button type="button" role="tab" class="tab-btn" aria-selected="false" data-tab="dlq">
+            Falha e DLQ (Cena 4)
+          </button>
+        </div>
+
+        <!-- Painel 1: Pedido Único -->
+        <div id="panel-single" class="tab-panel active">
+          <h2>Disparar pedido assíncrono (202 Accepted)</h2>
+          <p class="panel-desc">
+            A API valida o pedido, publica no RabbitMQ com Publisher Confirms e responde imediatamente sem aguardar comprovante nem e-mail.
+          </p>
+
+          <form id="form-single" class="demo-form">
+            <div class="field-row">
+              <label>
+                Nome do cliente
+                <input type="text" name="nome" value="Cassiano Menezes" required />
+              </label>
+              <label>
+                E-mail para notificação
+                <input type="email" name="email" value="cassiano@pedidos-demo.dev" required />
+              </label>
+            </div>
+            <div class="field-row">
+              <label>
+                Produto
+                <input type="text" name="produto" value="Teclado Mecânico Sem Fio" required />
+              </label>
+              <label>
+                Valor total (R$)
+                <input type="number" name="valorTotal" value="349.90" step="0.01" min="0.01" required />
+              </label>
+            </div>
+            <button type="submit" class="btn-primary">Enviar pedido para a fila</button>
+          </form>
+        </div>
+
+        <!-- Painel 2: Comparativo Síncrono vs Assíncrono -->
+        <div id="panel-compare" class="tab-panel" hidden>
+          <h2>Comparativo prático de latência (Slide 24)</h2>
+          <p class="panel-desc">
+            Dispara o mesmo pedido na rota síncrona bloqueante (HTTP 201) e na rota assíncrona via RabbitMQ (HTTP 202) para medir o ganho real na resposta ao cliente.
+          </p>
+
+          <div class="compare-actions">
+            <button id="btn-run-compare" type="button" class="btn-primary">Executar comparativo agora</button>
+          </div>
+
+          <div id="compare-chart" class="compare-chart" aria-live="polite">
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Rota síncrona (POST /api/pedidos/sincrono)</span>
+                <strong id="compare-sync-ms" class="tabular-nums">Aguardando</strong>
+              </div>
+              <div class="bar-track">
+                <div id="bar-sync" class="bar-fill bar-sync" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Rota assíncrona RabbitMQ (POST /api/pedidos)</span>
+                <strong id="compare-async-ms" class="tabular-nums">Aguardando</strong>
+              </div>
+              <div class="bar-track">
+                <div id="bar-async" class="bar-fill bar-async" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <p id="compare-summary" class="compare-summary"></p>
+          </div>
+        </div>
+
+        <!-- Painel 3: Rajada de Carga -->
+        <div id="panel-burst" class="tab-panel" hidden>
+          <h2>Pico de carga e retenção em fila (Cena 3)</h2>
+          <p class="panel-desc">
+            Envia um lote contínuo de pedidos para provar que a fila absorve picos mesmo com o Worker pausado, esvaziando de forma controlada pelo Prefetch quando religado.
+          </p>
+
+          <form id="form-burst" class="demo-form">
+            <fieldset class="choice-group">
+              <legend>Quantidade de pedidos na rajada</legend>
+              <div class="segmented-choices">
+                <label class="choice-option">
+                  <input type="radio" name="quantidade" value="10" />
+                  <span>10 pedidos</span>
+                </label>
+                <label class="choice-option">
+                  <input type="radio" name="quantidade" value="25" checked />
+                  <span>25 pedidos</span>
+                </label>
+                <label class="choice-option">
+                  <input type="radio" name="quantidade" value="50" />
+                  <span>50 pedidos</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label>
+              Incluir falhas simuladas no lote (para testar mistura com DLQ)
+              <select name="incluirFalhas">
+                <option value="0" selected>0 falhas (100% fluxo feliz)</option>
+                <option value="2">2 pedidos com falha controlada</option>
+                <option value="5">5 pedidos com falha controlada</option>
+              </select>
+            </label>
+
+            <button type="submit" class="btn-primary">Disparar rajada para a fila</button>
+          </form>
+        </div>
+
+        <!-- Painel 4: Falha Controlada e DLQ -->
+        <div id="panel-dlq" class="tab-panel" hidden>
+          <h2>Falha controlada e Dead Letter Queue (Cena 4)</h2>
+          <p class="panel-desc">
+            Envia um pedido que falha no Worker, dispara NACK com requeue=false e estaciona a mensagem na DLQ sem travar a fila principal.
+          </p>
+
+          <form id="form-dlq" class="demo-form">
+            <label>
+              Cenário de erro no Worker
+              <select name="cenario">
+                <option value="flag">Flag explícita de falha controlada (simularFalha: true)</option>
+                <option value="email">Domínio de e-mail rejeitado (@erro.local)</option>
+                <option value="valor">Valor total zerado (R$ 0,00)</option>
+              </select>
+            </label>
+
+            <button type="submit" class="btn-danger">Enviar pedido programado para falhar</button>
+          </form>
+
+          <div class="dlq-inspector">
+            <div class="dlq-inspector-head">
+              <h3>Mensagens estacionadas em pedidos.dlq</h3>
+              <button id="btn-peek-dlq" type="button" class="btn-secondary">Inspecionar DLQ</button>
+            </div>
+            <div id="dlq-list" class="dlq-list">
+              <p class="empty-note">Clique em "Inspecionar DLQ" para consultar o conteúdo atual sem remover mensagens.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="response-viewer">
+          <div class="response-head">
+            <h3>Última resposta HTTP da API</h3>
+            <span id="last-http-status" class="mono">Nenhuma chamada</span>
+          </div>
+          <pre id="last-response-json" class="code-box mono">{}</pre>
+        </div>
+      </div>
+
+      <aside class="feed-column" aria-label="Registro ao vivo de eventos">
+        <div class="feed-head">
+          <h2>Feed em tempo real (SSE)</h2>
+          <span id="sse-state" class="mono">conectando</span>
+        </div>
+        <ul id="activity-feed" class="activity-feed">
+          <li class="feed-empty">Os disparos da API aparecerão aqui instantaneamente.</li>
+        </ul>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

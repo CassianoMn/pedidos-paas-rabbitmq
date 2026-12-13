@@ -1,0 +1,18 @@
+flowchart TB
+    subgraph Antes["ANTES: Fluxo Síncrono Acoplado"]
+        direction LR
+        U1["Cliente HTTP"] -->|"POST /api/pedidos/sincrono"| A1["API Monolítica"]
+        A1 -->|"Gera comprovante + envia e-mail (~2s)"| A1
+        A1 -->|"201 Created (alta latência e risco de timeout)"| U1
+    end
+
+    subgraph Depois["DEPOIS: Arquitetura Assíncrona PaaS + RabbitMQ"]
+        direction LR
+        U2["Cliente / Painel Web"] -->|"POST /api/pedidos"| API["Producer API<br/>(Node.js + Express no Render)<br/>202 Accepted (~15ms)"]
+        API -->|"amqps:// TLS<br/>Connection + ConfirmChannel<br/>deliveryMode: 2"| EX["pedidos.exchange<br/>(direct · durable)"]
+        EX -->|"routingKey: pedido.criado"| Q["pedidos.processamento.queue<br/>(durable · DLX configurada)"]
+        Q -->|"Prefetch=1 · noAck=false"| W["Consumer Worker<br/>(Node.js no Render)"]
+        W -->|"Sucesso: basic.ack"| OK["Comprovante + E-mail<br/>Concluídos"]
+        W -->|"Erro: basic.nack (requeue=false)"| DLX["pedidos.dlx<br/>(Dead Letter Exchange)"]
+        DLX -->|"routingKey: pedido.falha"| DLQ["pedidos.dlq<br/>(Dead Letter Queue)"]
+    end

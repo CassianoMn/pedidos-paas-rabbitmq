@@ -1,0 +1,39 @@
+{
+  "name": "seminario2-paas-rabbitmq-pedidos",
+  "version": "1.0.0",
+  "description": "Seminário 2 (Grupo PaaS - RabbitMQ): Sistema assíncrono de pedidos de e-commerce com Producer Express, Consumer Worker, DLX/DLQ e CloudAMQP.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start:producer": "node src/producer/server.js",
+    "start:consumer": "node src/consumer/worker.js",
+    "dev:producer": "node --watch src/producer/server.js",
+    "dev:consumer": "node --watch src/consumer/worker.js",
+    "dlq:inspect": "node src/consumer/dlqInspector.js",
+    "dlq:reprocess": "node src/consumer/dlqInspector.js --reprocess",
+    "demo:single": "node scripts/demo-requests.js single",
+    "demo:compare": "node scripts/demo-requests.js compare",
+    "demo:burst": "node scripts/demo-requests.js burst 25",
+    "demo:fail": "node scripts/demo-requests.js fail",
+    "test": "node --test tests/*.test.js",
+    "slides:pdf": "powershell -ExecutionPolicy Bypass -File scripts/export-slides-pdf.ps1"
+  },
+  "keywords": [
+    "rabbitmq",
+    "amqp",
+    "paas",
+    "cloudamqp",
+    "dlq",
+    "nodejs",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "amqplib": "^0.10.5",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

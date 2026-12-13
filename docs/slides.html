@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pedidos PaaS · RabbitMQ (29 Slides)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0B1220;
+      --navy-2: #162033;
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --subtle: #F1F5F9;
+      --border: #CBD5E1;
+      --text: #0F172A;
+      --muted: #475569;
+      --orange: #FF6600;
+      --orange-soft: #FFF7ED;
+      --green: #15803D;
+      --green-soft: #F0FDF4;
+      --red: #B91C1C;
+      --red-soft: #FEF2F2;
+      --blue: #1D4ED8;
+      --blue-soft: #EFF6FF;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    @media screen {
+      body {
+        background: #070C17;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        padding: 24px 0 64px;
+      }
+      .slide {
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.5);
+        border-radius: 6px;
+      }
+      .screen-hint {
+        color: #CBD5E1;
+        font-size: 15px;
+      }
+    }
+
+    @media print {
+      .screen-hint { display: none; }
+      body { background: #FFFFFF; }
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 32px 56px 24px;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .slide:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .slide-dark {
+      background: linear-gradient(135deg, #0B1220 0%, #162033 100%);
+      color: #F8FAFC;
+    }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .slide-dark .slide-top {
+      border-bottom-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .block-tag {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--orange);
+      letter-spacing: 0.02em;
+    }
+
+    .speaker-tag {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .slide-dark .speaker-tag {
+      color: #CBD5E1;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .slide-footer .brand-foot {
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .slide-dark .slide-footer {
+      color: #94A3B8;
+      border-top-color: rgba(255, 255, 255, 0.16);
+    }
+
+    .slide-dark .slide-footer .brand-foot {
+      color: #FDBA74;
+    }
+
+    h1.cover-title {
+      font-size: 58px;
+      line-height: 1.06;
+      margin: 0;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    h2.slide-title {
+      font-size: 38px;
+      line-height: 1.14;
+      margin: 0;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .slide-dark h2.slide-title {
+      color: #FFFFFF;
+    }
+
+    .lead {
+      font-size: 23px;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.38;
+    }
+
+    .slide-dark .lead {
+      color: #CBD5E1;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-orange {
+      border-top: 5px solid var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .card-green {
+      border-top: 5px solid var(--green);
+      background: var(--green-soft);
+    }
+
+    .card-red {
+      border-top: 5px solid var(--red);
+      background: var(--red-soft);
+    }
+
+    .card-blue {
+      border-top: 5px solid var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.36;
+      color: var(--text);
+    }
+
+    ul.clean-list {
+      margin: 0;
+      padding-left: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 23px;
+      line-height: 1.36;
+    }
+
+    ul.clean-list li strong {
+      color: var(--navy);
+    }
+
+    .slide-dark ul.clean-list li strong {
+      color: #FFFFFF;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+    }
+
+    code.inline {
+      background: #E2E8F0;
+      color: #0F172A;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.88em;
+    }
+
+    .slide-dark code.inline {
+      background: rgba(255, 255, 255, 0.14);
+      color: #F8FAFC;
+    }
+
+    pre.code-block {
+      margin: 0;
+      background: #0B1220;
+      color: #F1F5F9;
+      border-radius: 12px;
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 18.5px;
+      line-height: 1.44;
+      overflow: hidden;
+      border-left: 6px solid var(--orange);
+      white-space: pre-wrap;
+    }
+
+    table.slide-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 19.5px;
+    }
+
+    table.slide-table th {
+      background: var(--navy);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 13px 16px;
+      font-weight: 700;
+    }
+
+    table.slide-table td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.35;
+    }
+
+    table.slide-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .svg-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 6px;
+    }
+
+    .team-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .team-pill strong {
+      display: block;
+      font-size: 18px;
+      color: #FFFFFF;
+    }
+
+    .team-pill span {
+      font-size: 15px;
+      color: #FDBA74;
+    }
+
+    .big-stat {
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .info-strip {
+      background: var(--orange-soft);
+      border-left: 6px solid var(--orange);
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-hint">Pedidos PaaS · RabbitMQ — 29 Slides (Exporte com npm run slides:pdf)</div>
+
+  <!-- SLIDE 1: CAPA -->
+  <section class="slide slide-dark">
+    <div class="slide-top">
+      <span class="block-tag">SEMINÁRIO 2 · GRUPO PaaS</span>
+      <span class="speaker-tag">6 Integrantes · Seminário 2</span>
+    </div>
+    <div class="slide-body" style="justify-content:center; gap:20px;">
+      <div style="display:flex; align-items:center; gap:18px;">
+        <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+          <rect width="60" height="60" rx="14" fill="#FF6600" />
+          <rect x="14" y="16" width="10" height="28" rx="3" fill="#FFFFFF" />
+          <rect x="29" y="16" width="8" height="14" rx="2" fill="#FFFFFF" />
+          <rect x="29" y="34" width="17" height="10" rx="3" fill="#FFFFFF" />
+        </svg>
+        <span style="font-size:24px; font-weight:800; color:#FDBA74;">Pedidos PaaS · RabbitMQ</span>
+      </div>
+      <h1 class="cover-title">Mensageria Assíncrona em Nuvem:<br/>Da Teoria AMQP à Produção</h1>
+      <p class="lead">
+        Processamento resiliente de pedidos de e-commerce com CloudAMQP, Render, Node.js e Dead Letter Queue.
+      </p>
+      <div class="team-grid">
+        <div class="team-pill"><strong>Eduardo de Jesus Santos</strong><span>Slides 1–6 · Agenda, PaaS e AMQP</span></div>
+        <div class="team-pill"><strong>Luan de Santana Costa</strong><span>Slides 7–11 · Exchanges e Padrões</span></div>
+        <div class="team-pill"><strong>Paulo Arthur Ribeiro Santos</strong><span>Slides 12–16 · Confiabilidade e DLQ</span></div>
+        <div class="team-pill"><strong>Cassiano Menezes Silva Santos</strong><span>Slides 17–20 · Arquitetura e PaaS</span></div>
+        <div class="team-pill"><strong>Luidy Vitor dos Santos</strong><span>Slides 21–24 · Producer API</span></div>
+        <div class="team-pill"><strong>Luiz Augusto Farias Hora</strong><span>Slides 25–29 · Worker, DLQ e Demo</span></div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Capa e Equipe</span>
+      <span>Slide 1 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: AGENDA DO SEMINÁRIO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">ABERTURA · ROTEIRO DO SEMINÁRIO</span>
+      <span class="speaker-tag">Eduardo de Jesus Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Agenda do seminário: da teoria à demo ao vivo</h2>
+      <div class="grid-4" style="flex:1; align-items:stretch;">
+        <div class="card card-orange">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#FFEDD5" />
+            <path d="M16 30h16a6 6 0 0 0 1-11.9A8 8 0 0 0 17.5 20 5 5 0 0 0 16 30Z" fill="#FF6600" />
+          </svg>
+          <h3>1. Base PaaS e AMQP</h3>
+          <p>Slides 3–6</p>
+          <p style="color:var(--muted);">PaaS, CloudAMQP, canais e vhosts.</p>
+        </div>
+        <div class="card card-blue">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#DBEAFE" />
+            <path d="M12 18h18l-4-4m4 4-4 4M36 30H18l4-4m-4 4 4 4" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h3>2. Rotas e Segurança</h3>
+          <p>Slides 7–16</p>
+          <p style="color:var(--muted);">Exchanges, ACK/NACK, QoS, DLQ e TLS.</p>
+        </div>
+        <div class="card card-green">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#DCFCE7" />
+            <rect x="13" y="14" width="22" height="20" rx="4" stroke="#15803D" stroke-width="3" />
+            <path d="M13 21h22" stroke="#15803D" stroke-width="3" />
+          </svg>
+          <h3>3. Projeto Real</h3>
+          <p>Slides 17–29</p>
+          <p style="color:var(--muted);">Arquitetura PaaS, Producer, Worker e erros reais.</p>
+        </div>
+        <div class="card card-red">
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#FEE2E2" />
+            <polygon points="19,15 35,24 19,33" fill="#B91C1C" />
+          </svg>
+          <h3>4. Demo ao Vivo</h3>
+          <p>4 Cenas práticas</p>
+          <p style="color:var(--muted);">CloudAMQP no ar, 202, rajada e DLQ.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Percurso completo: teoria baseada na documentação oficial, implementação real em PaaS e demonstração ao vivo.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Agenda Oficial</span>
+      <span>Slide 2 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: PAAS E RABBITMQ GERENCIADO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 1 · CONCEITO DE PaaS</span>
+      <span class="speaker-tag">Eduardo de Jesus Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">PaaS e por que usar RabbitMQ gerenciado em nuvem</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 235" width="100%" height="220">
+          <!-- IaaS -->
+          <rect x="20" y="18" width="310" height="200" rx="14" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2" />
+          <text x="175" y="52" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">IaaS (Ex.: EC2)</text>
+          <rect x="48" y="70" width="254" height="36" rx="7" fill="#FFFFFF" stroke="#CBD5E1" />
+          <text x="175" y="94" text-anchor="middle" font-size="16" font-weight="600">Você cuida: SO, Erlang, Disco</text>
+          <rect x="48" y="116" width="254" height="36" rx="7" fill="#FFFFFF" stroke="#CBD5E1" />
+          <text x="175" y="140" text-anchor="middle" font-size="16" font-weight="600">Você cuida: TLS e Backups</text>
+          <rect x="48" y="162" width="254" height="36" rx="7" fill="#CBD5E1" />
+          <text x="175" y="186" text-anchor="middle" font-size="16" font-weight="700">Provedor: Hardware físico</text>
+
+          <!-- PaaS -->
+          <rect x="385" y="10" width="310" height="214" rx="14" fill="#FFF7ED" stroke="#FF6600" stroke-width="3" />
+          <text x="540" y="46" text-anchor="middle" font-size="22" font-weight="800" fill="#FF6600">PaaS (CloudAMQP / Render)</text>
+          <rect x="413" y="66" width="254" height="44" rx="7" fill="#FFFFFF" stroke="#FF6600" stroke-width="2" />
+          <text x="540" y="94" text-anchor="middle" font-size="17" font-weight="800" fill="#0F172A">Você cuida: Código e Filas</text>
+          <rect x="413" y="122" width="254" height="82" rx="7" fill="#FFEDD5" />
+          <text x="540" y="156" text-anchor="middle" font-size="16" font-weight="700" fill="#9A3412">Provedor gerencia:</text>
+          <text x="540" y="182" text-anchor="middle" font-size="15" fill="#9A3412">Broker, TLS, Patch e Painel Web</text>
+
+          <!-- SaaS -->
+          <rect x="750" y="18" width="310" height="200" rx="14" fill="#EFF6FF" stroke="#93C5FD" stroke-width="2" />
+          <text x="905" y="52" text-anchor="middle" font-size="22" font-weight="800" fill="#1D4ED8">SaaS (Ex.: Gmail)</text>
+          <rect x="778" y="72" width="254" height="126" rx="8" fill="#DBEAFE" />
+          <text x="905" y="125" text-anchor="middle" font-size="17" font-weight="700" fill="#1E3A8A">Provedor entrega tudo pronto</text>
+          <text x="905" y="154" text-anchor="middle" font-size="15" fill="#1E3A8A">Usuário apenas consome</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>NIST SP 800-145:</strong> PaaS elimina gestão de SO, Erlang e infraestrutura do broker.</li>
+        <li><strong>Benefícios:</strong> URL <code class="inline">amqps://</code> com TLS e Management UI prontos em minutos.</li>
+        <li><strong>Trade-offs:</strong> limite de 20 conexões no free tier e atenção a vendor lock-in.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>NIST SP 800-145 · CloudAMQP Docs</span>
+      <span>Slide 3 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: CORE AMQP 0-9-1 (CARTOON CORREIOS) -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 1 · ARQUITETURA CORE AMQP 0-9-1</span>
+      <span class="speaker-tag">Eduardo de Jesus Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Como uma mensagem viaja no AMQP 0-9-1</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1100 250" width="100%" height="238">
+          <defs>
+            <marker id="arr-o4" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#FF6600" />
+            </marker>
+          </defs>
+          <!-- Producer Loja -->
+          <rect x="18" y="54" width="180" height="145" rx="16" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+          <rect x="78" y="72" width="60" height="42" rx="6" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2.5" />
+          <path d="M78 75 L108 98 L138 75" fill="none" stroke="#FF6600" stroke-width="3" />
+          <text x="108" y="142" text-anchor="middle" font-size="21" font-weight="800" fill="#0F172A">Producer</text>
+          <text x="108" y="168" text-anchor="middle" font-size="15" fill="#475569">Envia envelope</text>
+
+          <line x1="198" y1="126" x2="262" y2="126" stroke="#FF6600" stroke-width="3.5" marker-end="url(#arr-o4)" />
+
+          <!-- Casa do Vhost -->
+          <rect x="272" y="18" width="548" height="214" rx="18" fill="#FFF7ED" stroke="#FF6600" stroke-width="2.5" stroke-dasharray="8 5" />
+          <text x="546" y="46" text-anchor="middle" font-size="17" font-weight="800" fill="#FF6600">RabbitMQ Broker · Virtual Host</text>
+
+          <!-- Exchange Agência -->
+          <rect x="294" y="64" width="154" height="142" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2" />
+          <circle cx="371" cy="96" r="18" fill="#FFEDD5" stroke="#FF6600" stroke-width="2" />
+          <path d="M363 96h16M373 90l6 6-6 6" stroke="#FF6600" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <text x="371" y="140" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">Exchange</text>
+          <text x="371" y="166" text-anchor="middle" font-size="15" fill="#475569">Triagem</text>
+
+          <line x1="448" y1="134" x2="490" y2="134" stroke="#FF6600" stroke-width="3" marker-end="url(#arr-o4)" />
+
+          <!-- Binding Etiqueta -->
+          <rect x="498" y="88" width="102" height="92" rx="12" fill="#F1F5F9" stroke="#64748B" stroke-width="2" />
+          <text x="549" y="128" text-anchor="middle" font-size="18" font-weight="800" fill="#0F172A">Binding</text>
+          <text x="549" y="152" text-anchor="middle" font-size="14" fill="#475569">Regra</text>
+
+          <line x1="600" y1="134" x2="642" y2="134" stroke="#FF6600" stroke-width="3" marker-end="url(#arr-o4)" />
+
+          <!-- Queue Caixa Postal -->
+          <rect x="650" y="64" width="150" height="142" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2" />
+          <rect x="688" y="82" width="74" height="24" rx="5" fill="#FF6600" />
+          <text x="725" y="140" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">Queue</text>
+          <text x="725" y="166" text-anchor="middle" font-size="15" fill="#475569">Armazena</text>
+
+          <line x1="820" y1="126" x2="884" y2="126" stroke="#FF6600" stroke-width="3.5" marker-end="url(#arr-o4)" />
+
+          <!-- Consumer Entregador -->
+          <rect x="894" y="54" width="186" height="145" rx="16" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
+          <circle cx="987" cy="92" r="20" fill="#DCFCE7" stroke="#15803D" stroke-width="2.5" />
+          <path d="M978 92l6 6 13-13" stroke="#15803D" stroke-width="3" fill="none" stroke-linecap="round" />
+          <text x="987" y="142" text-anchor="middle" font-size="21" font-weight="800" fill="#0F172A">Consumer</text>
+          <text x="987" y="168" text-anchor="middle" font-size="15" fill="#475569">Processa e confirma</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Regra de ouro:</strong> o Producer nunca publica direto na Queue — sempre passa pela Exchange.</li>
+        <li><strong>Binding:</strong> funciona como a regra dos correios que liga cada Exchange à fila certa.</li>
+        <li><strong>Desacoplamento:</strong> o Producer não depende do Consumer estar online no instante do envio.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials/amqp-concepts</span>
+      <span>Slide 4 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: CONNECTIONS VS CHANNELS (TÚNEL TCP) -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 1 · MULTIPLEXAÇÃO TCP</span>
+      <span class="speaker-tag">Eduardo de Jesus Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Connections vs. Channels: um túnel, várias faixas</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 245" width="100%" height="232">
+          <!-- Lado Esquerdo: Ruim -->
+          <rect x="18" y="14" width="490" height="216" rx="14" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2" />
+          <text x="263" y="48" text-anchor="middle" font-size="21" font-weight="800" fill="#B91C1C">Evite: 1 Conexão TCP por Requisição</text>
+          <line x1="65" y1="88" x2="455" y2="88" stroke="#B91C1C" stroke-width="7" stroke-linecap="round" />
+          <line x1="65" y1="132" x2="455" y2="132" stroke="#B91C1C" stroke-width="7" stroke-linecap="round" />
+          <line x1="65" y1="176" x2="455" y2="176" stroke="#B91C1C" stroke-width="7" stroke-linecap="round" />
+          <text x="263" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#991B1B">Estoura o limite de 20 conexões no free tier</text>
+
+          <!-- Lado Direito: Bom -->
+          <rect x="550" y="14" width="510" height="216" rx="14" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2" />
+          <text x="805" y="48" text-anchor="middle" font-size="21" font-weight="800" fill="#15803D">Ideal: 1 Túnel TCP + Múltiplos Channels</text>
+          <rect x="640" y="72" width="330" height="114" rx="57" fill="#0B1220" stroke="#FF6600" stroke-width="4" />
+          <rect x="680" y="92" width="250" height="16" rx="8" fill="#60A5FA" />
+          <rect x="680" y="121" width="250" height="16" rx="8" fill="#FF6600" />
+          <rect x="680" y="150" width="250" height="16" rx="8" fill="#4ADE80" />
+          <text x="805" y="212" text-anchor="middle" font-size="16" font-weight="700" fill="#166534">Channels leves multiplexados sobre TLS amqps://</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Connection:</strong> socket TCP com TLS pesado (~100 KB+ de RAM e handshake demorado).</li>
+        <li><strong>Channel:</strong> canal lógico leve compartilhando a mesma Connection do processo.</li>
+        <li><strong>Boa prática:</strong> reutilize 1 Connection singleton e nunca abra conexões por requisição HTTP.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/connections · channels</span>
+      <span>Slide 5 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: VHOSTS (PRÉDIO MULTI-TENANT) -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 1 · VIRTUAL HOSTS (VHOSTS)</span>
+      <span class="speaker-tag">Eduardo de Jesus Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Virtual Hosts: apartamentos isolados no mesmo broker</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 235" width="100%" height="222">
+          <rect x="90" y="14" width="900" height="206" rx="18" fill="#0B1220" />
+          <text x="540" y="48" text-anchor="middle" font-size="20" font-weight="800" fill="#FDBA74">Cluster CloudAMQP Compartilhado</text>
+
+          <rect x="122" y="68" width="256" height="132" rx="12" fill="#FFFFFF" />
+          <text x="250" y="106" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">/producao</text>
+          <text x="250" y="138" text-anchor="middle" font-size="16" fill="#475569">Exchanges e filas próprias</text>
+          <rect x="195" y="156" width="110" height="28" rx="14" fill="#DCFCE7" />
+          <text x="250" y="175" text-anchor="middle" font-size="14" font-weight="700" fill="#15803D">Isolado</text>
+
+          <rect x="412" y="68" width="256" height="132" rx="12" fill="#FFFFFF" />
+          <text x="540" y="106" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">/homologacao</text>
+          <text x="540" y="138" text-anchor="middle" font-size="16" fill="#475569">Mesmo nome sem colidir</text>
+          <rect x="485" y="156" width="110" height="28" rx="14" fill="#DBEAFE" />
+          <text x="540" y="175" text-anchor="middle" font-size="14" font-weight="700" fill="#1D4ED8">Isolado</text>
+
+          <rect x="702" y="68" width="256" height="132" rx="12" fill="#FFF7ED" stroke="#FF6600" stroke-width="3" />
+          <text x="830" y="106" text-anchor="middle" font-size="20" font-weight="800" fill="#FF6600">/seminario-paas</text>
+          <text x="830" y="138" text-anchor="middle" font-size="16" fill="#0F172A">Nosso Vhost exclusivo</text>
+          <rect x="775" y="156" width="110" height="28" rx="14" fill="#FF6600" />
+          <text x="830" y="175" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Ativo</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Isolamento lógico:</strong> separa usuários, permissões, exchanges e filas por ambiente.</li>
+        <li><strong>Viabiliza o free tier PaaS:</strong> vários clientes dividem o mesmo cluster com segurança.</li>
+        <li><strong>Próximo passo:</strong> o <strong>Luan</strong> explica como a Exchange decide para qual fila enviar cada mensagem.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/vhosts</span>
+      <span>Slide 6 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: COMO FUNCIONA O ROTEAMENTO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 2 · ROTEAMENTO E CHAVES</span>
+      <span class="speaker-tag">Luan de Santana Costa</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Roteamento: Exchange + Routing Key + Binding Key</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 240" width="100%" height="228">
+          <defs>
+            <marker id="arr-o7" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#FF6600" />
+            </marker>
+            <marker id="arr-g7" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#15803D" />
+            </marker>
+          </defs>
+          <!-- Envelope -->
+          <rect x="20" y="68" width="250" height="104" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+          <text x="145" y="108" text-anchor="middle" font-size="20" font-weight="800" fill="#0F172A">Envelope do Pedido</text>
+          <rect x="44" y="124" width="202" height="32" rx="8" fill="#FFFFFF" stroke="#1D4ED8" />
+          <text x="145" y="145" text-anchor="middle" font-size="14" font-family="JetBrains Mono" fill="#1D4ED8">key: "pedido.criado"</text>
+
+          <line x1="270" y1="120" x2="322" y2="120" stroke="#FF6600" stroke-width="3.5" marker-end="url(#arr-o7)" />
+
+          <!-- Porteiro Exchange -->
+          <rect x="330" y="60" width="205" height="120" rx="16" fill="#FFF7ED" stroke="#FF6600" stroke-width="3" />
+          <text x="432" y="110" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">Exchange</text>
+          <text x="432" y="142" text-anchor="middle" font-size="16" fill="#9A3412">Confere a etiqueta</text>
+
+          <!-- Portão Verde -->
+          <line x1="535" y1="92" x2="745" y2="56" stroke="#15803D" stroke-width="3.5" marker-end="url(#arr-g7)" />
+          <text x="640" y="42" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#15803D">Binding: pedido.criado</text>
+          <rect x="755" y="18" width="305" height="76" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
+          <text x="907" y="52" text-anchor="middle" font-size="18" font-weight="800" fill="#15803D">pedidos.processamento.queue</text>
+          <text x="907" y="76" text-anchor="middle" font-size="15" fill="#166534">Portão aberto: entrega feita</text>
+
+          <!-- Portão Cinza -->
+          <line x1="535" y1="148" x2="745" y2="184" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="6 5" />
+          <text x="640" y="206" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#64748B">Binding: pedido.cancelado</text>
+          <rect x="755" y="144" width="305" height="76" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2" />
+          <text x="907" y="178" text-anchor="middle" font-size="18" font-weight="800" fill="#64748B">pedidos.cancelados.queue</text>
+          <text x="907" y="202" text-anchor="middle" font-size="15" fill="#64748B">Portão fechado: ignorada</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Routing Key:</strong> etiqueta carimbada pelo Producer no envio da mensagem.</li>
+        <li><strong>Binding Key:</strong> fechadura configurada entre a Exchange e cada Queue.</li>
+        <li><strong>Sem combinação:</strong> se nenhuma fechadura bater, a mensagem é descartada.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials/tutorial-four-javascript</span>
+      <span>Slide 7 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: DIRECT & FANOUT -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 2 · EXCHANGES DIRECT E FANOUT</span>
+      <span class="speaker-tag">Luan de Santana Costa</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Direct (chave exata) vs. Fanout (megafone broadcast)</h2>
+      <div class="grid-2" style="flex:1;">
+        <div class="card card-orange">
+          <svg width="54" height="54" viewBox="0 0 54 54" fill="none">
+            <rect width="54" height="54" rx="12" fill="#FFEDD5" />
+            <circle cx="21" cy="27" r="7" stroke="#FF6600" stroke-width="3" />
+            <path d="M28 27h14M38 27v6" stroke="#FF6600" stroke-width="3" stroke-linecap="round" />
+          </svg>
+          <h3>Direct (Escolha do projeto)</h3>
+          <p>Entrega apenas na fila com chave <strong>100% idêntica</strong>.</p>
+          <p><code class="inline">pedido.criado</code> → fila principal</p>
+          <p><code class="inline">pedido.falha</code> → Dead Letter Queue</p>
+        </div>
+        <div class="card card-blue">
+          <svg width="54" height="54" viewBox="0 0 54 54" fill="none">
+            <rect width="54" height="54" rx="12" fill="#DBEAFE" />
+            <path d="M15 24v6l15 5V19l-15 5Zm15-2 7-5v20l-7-5" stroke="#1D4ED8" stroke-width="2.5" stroke-linejoin="round" />
+          </svg>
+          <h3>Fanout (Broadcast total)</h3>
+          <p>Ignora a chave e copia para <strong>todas as filas ligadas</strong>.</p>
+          <p>Ex.: evento <code class="inline">pedido.pago</code> notifica Nota Fiscal, Estoque e Analytics juntos.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Na documentação oficial, Fanout é a Exchange mais rápida por dispensar comparação de chaves.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials/tutorial-three-javascript</span>
+      <span>Slide 8 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: TOPIC & HEADERS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 2 · EXCHANGES TOPIC E HEADERS</span>
+      <span class="speaker-tag">Luan de Santana Costa</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Topic (curingas) e Headers (etiquetas múltiplas)</h2>
+      <div class="grid-2" style="flex:1;">
+        <div class="card card-green">
+          <h3>Topic Exchange (<code class="inline">*</code> e <code class="inline">#</code>)</h3>
+          <p>Roteia palavras separadas por ponto como <code class="inline">pedido.criado.sp</code>:</p>
+          <p><strong><code class="inline">*</code></strong> casa exatamente <strong>1 palavra</strong> (<code class="inline">pedido.*.sp</code>)</p>
+          <p><strong><code class="inline">#</code></strong> casa <strong>0 ou mais palavras</strong> (<code class="inline">pedido.#</code>)</p>
+        </div>
+        <div class="card">
+          <h3>Headers Exchange (<code class="inline">x-match</code>)</h3>
+          <p>Ignora Routing Key e lê atributos do cabeçalho AMQP:</p>
+          <p><strong><code class="inline">x-match: all</code></strong> exige todos os campos (E lógico).</p>
+          <p><strong><code class="inline">x-match: any</code></strong> aceita qualquer campo igual (OU lógico).</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Topic pode emular Direct (sem curingas) e Fanout (<code class="inline">#</code>) quando o sistema cresce por região ou canal.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials/tutorial-five-javascript</span>
+      <span>Slide 9 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: WORK QUEUES VS PUB/SUB -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 2 · PADRÕES OFICIAIS</span>
+      <span class="speaker-tag">Luan de Santana Costa</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Work Queues (equipe) vs. Publish/Subscribe (cópia)</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 245" width="100%" height="232">
+          <!-- Work Queues -->
+          <rect x="16" y="14" width="510" height="218" rx="14" fill="#FFF7ED" stroke="#FF6600" stroke-width="2.5" />
+          <text x="271" y="48" text-anchor="middle" font-size="22" font-weight="800" fill="#FF6600">Work Queues (Nosso projeto)</text>
+          <rect x="44" y="96" width="145" height="68" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2" />
+          <text x="116" y="136" text-anchor="middle" font-size="18" font-weight="700">1 Fila</text>
+          <line x1="189" y1="115" x2="295" y2="88" stroke="#FF6600" stroke-width="3" />
+          <line x1="189" y1="145" x2="295" y2="174" stroke="#FF6600" stroke-width="3" />
+          <rect x="300" y="64" width="196" height="48" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+          <text x="398" y="94" text-anchor="middle" font-size="17" font-weight="700">Worker A (Pedido 1)</text>
+          <rect x="300" y="150" width="196" height="48" rx="10" fill="#FFFFFF" stroke="#15803D" stroke-width="2" />
+          <text x="398" y="180" text-anchor="middle" font-size="17" font-weight="700">Worker B (Pedido 2)</text>
+
+          <!-- Pub/Sub -->
+          <rect x="554" y="14" width="510" height="218" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+          <text x="809" y="48" text-anchor="middle" font-size="22" font-weight="800" fill="#1D4ED8">Publish / Subscribe</text>
+          <rect x="582" y="96" width="145" height="68" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+          <text x="654" y="136" text-anchor="middle" font-size="18" font-weight="700">Exchange</text>
+          <line x1="727" y1="115" x2="830" y2="88" stroke="#1D4ED8" stroke-width="3" />
+          <line x1="727" y1="145" x2="830" y2="174" stroke="#1D4ED8" stroke-width="3" />
+          <rect x="836" y="64" width="204" height="48" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+          <text x="938" y="94" text-anchor="middle" font-size="17" font-weight="700">Fila NF-e (Cópia)</text>
+          <rect x="836" y="150" width="204" height="48" rx="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2" />
+          <text x="938" y="180" text-anchor="middle" font-size="17" font-weight="700">Fila Estoque (Cópia)</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Work Queues:</strong> vários Workers dividem tarefas da mesma fila sem duplicidade.</li>
+        <li><strong>Publish/Subscribe:</strong> cada serviço recebe sua própria cópia em fila separada.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials (Tutoriais 2 e 3)</span>
+      <span>Slide 10 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: TABELA COMPARATIVA -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 2 · ESCOLHA DE EXCHANGE</span>
+      <span class="speaker-tag">Luan de Santana Costa</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Qual Exchange escolher? Guia rápido de decisão</h2>
+      <table class="slide-table">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Critério</th>
+            <th>Exemplo</th>
+            <th>Uso ideal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Direct</strong></td>
+            <td>Chave exata</td>
+            <td><code class="inline">pedido.criado</code></td>
+            <td>Filas dedicadas e DLX (<strong>no projeto</strong>)</td>
+          </tr>
+          <tr>
+            <td><strong>Fanout</strong></td>
+            <td>Todas as filas</td>
+            <td>Broadcast global</td>
+            <td>Pub/Sub simples e máxima vazão</td>
+          </tr>
+          <tr>
+            <td><strong>Topic</strong></td>
+            <td>Curingas <code class="inline">*</code> e <code class="inline">#</code></td>
+            <td><code class="inline">pedido.*.sp</code></td>
+            <td>Eventos por região ou categoria</td>
+          </tr>
+          <tr>
+            <td><strong>Headers</strong></td>
+            <td>Atributos <code class="inline">all/any</code></td>
+            <td><code class="inline">{ uf: "SE" }</code></td>
+            <td>Regras combinadas em cabeçalhos</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="info-strip">
+        Próximo bloco: o <strong>Paulo Arthur</strong> explica como garantir que nenhum pedido se perca nem trave o Worker.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/tutorials/amqp-concepts</span>
+      <span>Slide 11 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: MESSAGE ACKNOWLEDGMENTS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 3 · CONFIABILIDADE NA ENTREGA</span>
+      <span class="speaker-tag">Paulo Arthur Ribeiro Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Acknowledgments: auto-ack (risco) vs. manual ack (seguro)</h2>
+      <div class="grid-2" style="flex:1;">
+        <div class="card card-red">
+          <h3>auto-ack (<code class="inline">noAck: true</code>)</h3>
+          <p>Broker apaga a mensagem assim que envia pela rede.</p>
+          <p>Se o Worker cair no meio, <strong>o pedido some para sempre</strong>.</p>
+        </div>
+        <div class="card card-green">
+          <h3>manual ack (<code class="inline">noAck: false</code>)</h3>
+          <p>Fica <code class="inline">Unacked</code> até o Worker responder:</p>
+          <p><code class="inline">basic.ack</code> (sucesso) ou <code class="inline">basic.nack</code> com <code class="inline">requeue: false</code> (envia à DLQ).</p>
+        </div>
+      </div>
+      <div class="info-strip" style="background:var(--red-soft); border-left-color:var(--red); color:var(--red);">
+        Cuidado: NACK com requeue=true em erro permanente cria loop infinito travando a fila.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/confirms#consumer-acknowledgements</span>
+      <span>Slide 12 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: DURABILIDADE, PERSISTÊNCIA & CONFIRMS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 3 · DURABILIDADE E CONFIRMS</span>
+      <span class="speaker-tag">Paulo Arthur Ribeiro Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Três escudos contra perda de dados em reinicializações</h2>
+      <div class="grid-3" style="flex:1;">
+        <div class="card card-orange">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#FFEDD5" />
+            <path d="M24 10l12 5v9c0 8-5 13-12 15-7-2-12-7-12-15v-9l12-5Z" stroke="#FF6600" stroke-width="2.5" />
+          </svg>
+          <h3>1. Estrutura Durável</h3>
+          <p><code class="inline">durable: true</code> mantém exchanges e filas vivas após restart.</p>
+        </div>
+        <div class="card card-blue">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#DBEAFE" />
+            <rect x="13" y="13" width="22" height="22" rx="4" stroke="#1D4ED8" stroke-width="2.5" />
+            <rect x="18" y="13" width="12" height="8" fill="#1D4ED8" />
+          </svg>
+          <h3>2. Disco (<code class="inline">deliveryMode: 2</code>)</h3>
+          <p>Grava o payload JSON em disco em vez de mantê-lo só em RAM.</p>
+        </div>
+        <div class="card card-green">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+            <rect width="48" height="48" rx="12" fill="#DCFCE7" />
+            <circle cx="24" cy="24" r="11" stroke="#15803D" stroke-width="2.5" />
+            <path d="M19 24l3.5 3.5L30 20" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" />
+          </svg>
+          <h3>3. Publisher Confirms</h3>
+          <p><code class="inline">waitForConfirms()</code> garante recibo do broker antes do 202.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Sem os 3 juntos, um restart no broker pode descartar filas ou mensagens em trânsito.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/reliability · confirms</span>
+      <span>Slide 13 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 14: PREFETCH / QOS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 3 · PREFETCH (QoS)</span>
+      <span class="speaker-tag">Paulo Arthur Ribeiro Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Prefetch (QoS): um pedido por vez para não sobrecarregar</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 230" width="100%" height="218">
+          <rect x="18" y="14" width="500" height="202" rx="14" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2" />
+          <text x="268" y="48" text-anchor="middle" font-size="21" font-weight="800" fill="#B91C1C">Sem Prefetch: sobrecarga</text>
+          <rect x="90" y="76" width="140" height="30" rx="6" fill="#B91C1C" />
+          <rect x="90" y="112" width="140" height="30" rx="6" fill="#DC2626" />
+          <rect x="90" y="148" width="140" height="30" rx="6" fill="#EF4444" />
+          <text x="160" y="198" text-anchor="middle" font-size="15" font-weight="700" fill="#991B1B">Worker 1 soterrado</text>
+          <rect x="315" y="148" width="140" height="30" rx="6" fill="#E2E8F0" />
+          <text x="385" y="198" text-anchor="middle" font-size="15" font-weight="700" fill="#64748B">Worker 2 ocioso</text>
+
+          <rect x="560" y="14" width="500" height="202" rx="14" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2" />
+          <text x="810" y="48" text-anchor="middle" font-size="21" font-weight="800" fill="#15803D">Com prefetch(1): Fair Dispatch</text>
+          <rect x="632" y="116" width="140" height="44" rx="8" fill="#15803D" />
+          <text x="702" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1 pedido</text>
+          <text x="702" y="192" text-anchor="middle" font-size="15" font-weight="700" fill="#166534">Worker 1 ativo</text>
+          <rect x="848" y="116" width="140" height="44" rx="8" fill="#15803D" />
+          <text x="918" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1 pedido</text>
+          <text x="918" y="192" text-anchor="middle" font-size="15" font-weight="700" fill="#166534">Worker 2 ativo</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Controle de fluxo:</strong> limita quantas mensagens <code class="inline">Unacked</code> o Worker segura por vez.</li>
+        <li><strong>Distribuição justa:</strong> quem termina primeiro puxa a próxima tarefa da fila.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/consumer-prefetch</span>
+      <span>Slide 14 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 15: DLX E DLQ -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 3 · DEAD LETTER EXCHANGE & DLQ</span>
+      <span class="speaker-tag">Paulo Arthur Ribeiro Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Dead Letter Queue (DLQ): quarentena segura para falhas</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 235" width="100%" height="222">
+          <defs>
+            <marker id="arr-g15" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#15803D" />
+            </marker>
+            <marker id="arr-r15" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#B91C1C" />
+            </marker>
+          </defs>
+          <rect x="20" y="28" width="250" height="82" rx="12" fill="#FFF7ED" stroke="#FF6600" stroke-width="2.5" />
+          <text x="145" y="65" text-anchor="middle" font-size="20" font-weight="800">Esteira Principal</text>
+          <text x="145" y="92" text-anchor="middle" font-size="14" font-family="JetBrains Mono">x-dead-letter-exchange</text>
+
+          <line x1="270" y1="69" x2="365" y2="69" stroke="#15803D" stroke-width="3.5" marker-end="url(#arr-g15)" />
+
+          <rect x="375" y="28" width="240" height="82" rx="12" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+          <text x="495" y="65" text-anchor="middle" font-size="20" font-weight="800">Consumer Worker</text>
+          <text x="495" y="92" text-anchor="middle" font-size="15" fill="#475569">Valida e processa</text>
+
+          <line x1="615" y1="69" x2="735" y2="69" stroke="#15803D" stroke-width="3.5" marker-end="url(#arr-g15)" />
+
+          <rect x="745" y="28" width="310" height="82" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
+          <text x="900" y="65" text-anchor="middle" font-size="20" font-weight="800" fill="#15803D">basic.ack (Sucesso)</text>
+          <text x="900" y="92" text-anchor="middle" font-size="15" fill="#166534">Próximo pedido segue livre</text>
+
+          <!-- Desvio para DLQ -->
+          <path d="M495 110 L495 174 L655 174" fill="none" stroke="#B91C1C" stroke-width="3" marker-end="url(#arr-r15)" />
+          <text x="480" y="160" text-anchor="end" font-size="14" font-family="JetBrains Mono" fill="#B91C1C">NACK (requeue=false)</text>
+
+          <rect x="665" y="136" width="150" height="74" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="740" y="171" text-anchor="middle" font-size="19" font-weight="800" fill="#B91C1C">DLX</text>
+          <text x="740" y="195" text-anchor="middle" font-size="14" font-family="JetBrains Mono">pedidos.dlx</text>
+
+          <line x1="815" y1="174" x2="875" y2="174" stroke="#B91C1C" stroke-width="3" marker-end="url(#arr-r15)" />
+
+          <rect x="885" y="136" width="170" height="74" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="970" y="171" text-anchor="middle" font-size="19" font-weight="800" fill="#B91C1C">DLQ</text>
+          <text x="970" y="195" text-anchor="middle" font-size="14" font-family="JetBrains Mono">pedidos.dlq</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Isolamento de falha:</strong> pedidos com erro saem da fila principal sem travar os demais.</li>
+        <li><strong>Auditoria completa:</strong> broker anexa cabeçalho <code class="inline">x-death</code> com motivo e fila original.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/dlx</span>
+      <span>Slide 15 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 16: SEGURANÇA PAAS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">TEORIA 3 · SEGURANÇA EM PaaS</span>
+      <span class="speaker-tag">Paulo Arthur Ribeiro Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Segurança na nuvem: AMQPS (TLS) e cofres de variáveis</h2>
+      <div class="grid-2" style="flex:1;">
+        <div class="card card-green">
+          <svg width="50" height="50" viewBox="0 0 50 50" fill="none">
+            <rect width="50" height="50" rx="12" fill="#DCFCE7" />
+            <rect x="14" y="22" width="22" height="16" rx="4" stroke="#15803D" stroke-width="2.5" />
+            <path d="M19 22v-4a6 6 0 1 1 12 0v4" stroke="#15803D" stroke-width="2.5" />
+          </svg>
+          <h3>Túnel Criptografado (<code class="inline">amqps://</code>)</h3>
+          <p>Dados trafegam pela internet pública sob TLS na porta 5671.</p>
+          <p>Nunca use <code class="inline">amqp://</code> puro em nuvem.</p>
+        </div>
+        <div class="card card-orange">
+          <svg width="50" height="50" viewBox="0 0 50 50" fill="none">
+            <rect width="50" height="50" rx="12" fill="#FFEDD5" />
+            <path d="M16 17h18v16H16z" stroke="#FF6600" stroke-width="2.5" />
+            <circle cx="25" cy="25" r="3" fill="#FF6600" />
+          </svg>
+          <h3>Segredos fora do GitHub</h3>
+          <p>Credencial entra só por <code class="inline">AMQP_URL</code> no <code class="inline">.env</code> ou painel PaaS.</p>
+          <p>Repositório guarda apenas <code class="inline">.env.example</code>.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Agora o <strong>Cassiano</strong> abre o Projeto Real mostrando o sistema de <strong>Pedidos Assíncronos</strong> na nuvem.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>rabbitmq.com/docs/ssl · cloudamqp.com/docs</span>
+      <span>Slide 16 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 17: PROBLEMA REAL ANTES -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 1 · PROBLEMA RESOLVIDO</span>
+      <span class="speaker-tag">Cassiano Menezes Silva Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Antes do RabbitMQ: checkout travado pelo fluxo síncrono</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 205" width="100%" height="192">
+          <defs>
+            <marker id="arr-r17" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+              <path d="M0,1 L8,4.5 L0,8 Z" fill="#B91C1C" />
+            </marker>
+          </defs>
+          <rect x="24" y="44" width="210" height="114" rx="14" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="129" y="92" text-anchor="middle" font-size="21" font-weight="800" fill="#0F172A">Cliente clica</text>
+          <text x="129" y="122" text-anchor="middle" font-size="16" fill="#B91C1C">Finalizar pedido</text>
+
+          <line x1="234" y1="101" x2="320" y2="101" stroke="#B91C1C" stroke-width="3.5" marker-end="url(#arr-r17)" />
+
+          <rect x="330" y="28" width="420" height="146" rx="16" fill="#FEF2F2" stroke="#B91C1C" stroke-width="3" />
+          <text x="540" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="#B91C1C">API presa (~2.000 ms)</text>
+          <text x="540" y="106" text-anchor="middle" font-size="18" fill="#0F172A">1. Gera comprovante pesado</text>
+          <text x="540" y="136" text-anchor="middle" font-size="18" fill="#0F172A">2. Envia e-mail de confirmação</text>
+
+          <line x1="750" y1="101" x2="835" y2="101" stroke="#B91C1C" stroke-width="3.5" marker-end="url(#arr-r17)" />
+
+          <rect x="845" y="44" width="210" height="114" rx="14" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="950" y="92" text-anchor="middle" font-size="21" font-weight="800" fill="#B91C1C">201 lento</text>
+          <text x="950" y="122" text-anchor="middle" font-size="16" fill="#475569">Risco de timeout</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Latência alta:</strong> usuário esperava mais de 2 segundos pela resposta do checkout.</li>
+        <li><strong>Acoplamento:</strong> falha no serviço de e-mail derrubava ou atrasava a venda.</li>
+        <li><strong>Objetivo:</strong> responder rápido com <code class="inline">202 Accepted</code> e processar tudo em segundo plano.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Domínio real: Pedidos de E-commerce</span>
+      <span>Slide 17 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 18: ARQUITETURA DO PROJETO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 1 · ARQUITETURA DA SOLUÇÃO</span>
+      <span class="speaker-tag">Cassiano Menezes Silva Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Arquitetura do Projeto: fluxo assíncrono com DLQ</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1100 250" width="100%" height="238">
+          <defs>
+            <marker id="arr-o18" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#FF6600" />
+            </marker>
+            <marker id="arr-r18" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#B91C1C" />
+            </marker>
+          </defs>
+          <rect x="14" y="34" width="180" height="92" rx="14" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.5" />
+          <text x="104" y="74" text-anchor="middle" font-size="19" font-weight="800">Producer API</text>
+          <text x="104" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#15803D">202 (~20 ms)</text>
+
+          <line x1="194" y1="80" x2="244" y2="80" stroke="#FF6600" stroke-width="3" marker-end="url(#arr-o18)" />
+
+          <rect x="252" y="34" width="202" height="92" rx="14" fill="#FFF7ED" stroke="#FF6600" stroke-width="2.5" />
+          <text x="353" y="72" text-anchor="middle" font-size="18" font-weight="800">pedidos.exchange</text>
+          <text x="353" y="100" text-anchor="middle" font-size="15" font-family="JetBrains Mono">direct · durable</text>
+
+          <line x1="454" y1="80" x2="558" y2="80" stroke="#FF6600" stroke-width="3" marker-end="url(#arr-o18)" />
+          <text x="506" y="64" text-anchor="middle" font-size="12" font-family="JetBrains Mono">pedido.criado</text>
+
+          <rect x="566" y="34" width="264" height="92" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5" />
+          <text x="698" y="72" text-anchor="middle" font-size="17" font-weight="800">pedidos.processamento</text>
+          <text x="698" y="100" text-anchor="middle" font-size="14" font-family="JetBrains Mono">fila principal + DLX</text>
+
+          <line x1="830" y1="80" x2="888" y2="80" stroke="#FF6600" stroke-width="3" marker-end="url(#arr-o18)" />
+
+          <rect x="896" y="34" width="190" height="92" rx="14" fill="#F0FDF4" stroke="#15803D" stroke-width="2.5" />
+          <text x="991" y="72" text-anchor="middle" font-size="18" font-weight="800">Worker</text>
+          <text x="991" y="100" text-anchor="middle" font-size="15" fill="#15803D">ACK → Comprovante</text>
+
+          <path d="M991 126 L991 196 L832 196" fill="none" stroke="#B91C1C" stroke-width="3" marker-end="url(#arr-r18)" />
+          <text x="910" y="182" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#B91C1C">NACK (requeue=false)</text>
+
+          <rect x="615" y="158" width="208" height="72" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="719" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#B91C1C">pedidos.dlx</text>
+          <text x="719" y="218" text-anchor="middle" font-size="13" font-family="JetBrains Mono">direct</text>
+
+          <line x1="615" y1="196" x2="505" y2="196" stroke="#B91C1C" stroke-width="3" marker-end="url(#arr-r18)" />
+          <text x="560" y="182" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#B91C1C">pedido.falha</text>
+
+          <rect x="264" y="158" width="232" height="72" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+          <text x="380" y="196" text-anchor="middle" font-size="17" font-weight="800" fill="#B91C1C">pedidos.dlq</text>
+          <text x="380" y="218" text-anchor="middle" font-size="14" fill="#991B1B">Auditoria e reprocesso</text>
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Topologia compartilhada:</strong> <code class="inline">src/config/topology.js</code> garante argumentos idênticos entre API e Worker.</li>
+        <li><strong>Painel Web em tempo real:</strong> console operacional via SSE (<code class="inline">/api/events</code>) pronto para a Demo.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Diagrama Mermaid completo no README.md</span>
+      <span>Slide 18 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 19: PROVISIONAMENTO PAAS -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 1 · INFRAESTRUTURA PaaS</span>
+      <span class="speaker-tag">Cassiano Menezes Silva Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Provisionamento PaaS: CloudAMQP + Render + Plano B Local</h2>
+      <div class="grid-3" style="flex:1;">
+        <div class="card card-orange">
+          <h3>CloudAMQP (Broker)</h3>
+          <p>Plano <strong>Little Lemur</strong> gratuito com <code class="inline">amqps://</code> e Management UI.</p>
+          <p style="color:var(--muted);">Limite: 20 conexões e 100 filas.</p>
+        </div>
+        <div class="card card-blue">
+          <h3>Render (<code class="inline">render.yaml</code>)</h3>
+          <p>Sobe <strong>Producer API</strong> e <strong>Consumer Worker</strong> separados.</p>
+          <p style="color:var(--muted);"><code class="inline">AMQP_URL</code> injetada com segurança no painel.</p>
+        </div>
+        <div class="card">
+          <h3>Docker Compose</h3>
+          <p>Ambiente completo offline para testes locais e Plano B de sala.</p>
+          <p style="color:var(--muted);">Portas <code class="inline">3000</code>, <code class="inline">3001</code> e <code class="inline">15672</code>.</p>
+        </div>
+      </div>
+      <pre class="code-block"># .env.example — zero credenciais reais no repositório
+AMQP_URL=amqps://USUARIO:SENHA@HOST.rmq.cloudamqp.com/VHOST
+PREFETCH_COUNT=1
+WORKER_PROCESSING_MS=2000</pre>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>render.yaml · docker-compose.yml · .env.example</span>
+      <span>Slide 19 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 20: DESACOPLAMENTO E ESCALA -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 1 · DESACOPLAMENTO E ESCALABILIDADE</span>
+      <span class="speaker-tag">Cassiano Menezes Silva Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Reservatório contra picos e ganho de escalabilidade</h2>
+      <div class="grid-3" style="flex:1;">
+        <div class="card card-green">
+          <h3>Disponibilidade</h3>
+          <p>Se o Worker parar, a API continua aceitando pedidos sem erro ao cliente.</p>
+        </div>
+        <div class="card card-orange">
+          <h3>Escala Horizontal</h3>
+          <p>Subir novas réplicas do Worker multiplica a vazão sem alterar a API.</p>
+        </div>
+        <div class="card card-blue">
+          <h3>Observabilidade</h3>
+          <p>Acompanhamento em tempo real pelo CloudAMQP e <code class="inline">GET /api/health</code>.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Com a infraestrutura PaaS no ar, o <strong>Luidy</strong> apresenta a implementação do Producer em Node.js.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Arquitetura testada em tests/api.test.js</span>
+      <span>Slide 20 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 21: PAPEL DO PRODUCER -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 2 · IMPLEMENTAÇÃO DO PRODUCER</span>
+      <span class="speaker-tag">Luidy Vitor dos Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Papel do Producer: validar, publicar e responder rápido</h2>
+      <div class="grid-2" style="flex:1;">
+        <div class="card card-orange">
+          <h3>Fluxo da API Express</h3>
+          <p>1. Recebe <code class="inline">POST /api/pedidos</code>.</p>
+          <p>2. Valida cliente e itens (<code class="inline">orderSchema.js</code>).</p>
+          <p>3. Publica JSON na Exchange e devolve <strong>202 Accepted</strong>.</p>
+        </div>
+        <div class="card card-blue">
+          <h3>Rotas para a Demo ao Vivo</h3>
+          <p><code class="inline">POST /api/pedidos</code> → Assíncrono (202)</p>
+          <p><code class="inline">POST /api/pedidos/sincrono</code> → Lento (201)</p>
+          <p><code class="inline">POST /api/pedidos/lote</code> → Rajada (1..100)</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Se o broker cair, a API degrada com HTTP 503 amigável sem derrubar o servidor web.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/producer/app.js · src/domain/orderSchema.js</span>
+      <span>Slide 21 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 22: CÓDIGO CONEXÃO SEGURA -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 2 · CONEXÃO SEGURA AMQPS</span>
+      <span class="speaker-tag">Luidy Vitor dos Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Conexão singleton (<code class="inline">amqps://</code>) e reconexão automática</h2>
+      <pre class="code-block">// src/config/rabbitmq.js — Connection + ConfirmChannel únicos por processo
+const conn = await amqplib.connect(withHeartbeat(this.amqpUrl, 60));
+
+conn.on('close', () =&gt; {
+  if (!this.closing) this.#scheduleReconnect(); // backoff exponencial até 15s
+});
+
+const ch = await conn.createConfirmChannel();
+await assertTopology(ch);</pre>
+      <ul class="clean-list">
+        <li><strong>Zero vazamento:</strong> uma única Connection TCP para todas as requisições HTTP.</li>
+        <li><strong>Heartbeat 60s + reconexão:</strong> sobrevive a quedas temporárias da rede PaaS.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/config/rabbitmq.js</span>
+      <span>Slide 22 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 23: CÓDIGO PUBLICAÇÃO PERSISTENTE -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 2 · PUBLICAÇÃO PERSISTENTE</span>
+      <span class="speaker-tag">Luidy Vitor dos Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Publicação persistente e resposta <code class="inline">202 Accepted</code></h2>
+      <pre class="code-block">// src/producer/publisher.js — Disco + Publisher Confirms
+channel.publish('pedidos.exchange', 'pedido.criado', Buffer.from(JSON.stringify(order)), {
+  persistent: true,
+  deliveryMode: 2,
+  contentType: 'application/json',
+  messageId: order.pedidoId
+});
+await channel.waitForConfirms();
+return res.status(202).json({ status: 'ENFILEIRADO', pedidoId: order.pedidoId });</pre>
+      <ul class="clean-list">
+        <li><strong>Garantia real:</strong> <code class="inline">deliveryMode: 2</code> grava em disco e <code class="inline">waitForConfirms()</code> confirma no broker.</li>
+        <li><strong>Cliente liberado:</strong> HTTP <code class="inline">202</code> retorna sem aguardar comprovante nem e-mail.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/producer/publisher.js · src/producer/app.js</span>
+      <span>Slide 23 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 24: COMPARATIVO SÍNCRONO VS ASSÍNCRONO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 2 · GANHO DE LATÊNCIA</span>
+      <span class="speaker-tag">Luidy Vitor dos Santos</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Comparativo prático: Síncrono vs. Assíncrono (202)</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 1080 185" width="100%" height="175">
+          <text x="24" y="42" font-size="20" font-weight="800" fill="#B91C1C">Síncrono (HTTP 201 — espera comprovante + e-mail): ~2.000 ms</text>
+          <rect x="24" y="54" width="960" height="32" rx="10" fill="#B91C1C" />
+
+          <text x="24" y="122" font-size="20" font-weight="800" fill="#15803D">Assíncrono RabbitMQ (HTTP 202 — publica e libera): ~15 a 40 ms</text>
+          <rect x="24" y="134" width="960" height="32" rx="10" fill="#E2E8F0" />
+          <rect x="24" y="134" width="32" height="32" rx="10" fill="#15803D" />
+        </svg>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Ganho prático:</strong> resposta ao cliente até <strong>50x–100x mais rápida</strong> no checkout.</li>
+        <li><strong>Scripts prontos:</strong> <code class="inline">demo:single</code>, <code class="inline">demo:compare</code>, <code class="inline">demo:burst</code> e Postman v2.1.</li>
+        <li><strong>Próximo passo:</strong> o <strong>Luiz Augusto</strong> mostra quem executa esse trabalho no Worker e trata erros na DLQ.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>scripts/demo-requests.js · postman-collection.json</span>
+      <span>Slide 24 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 25: CÓDIGO CONSUMER WORKER -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 3 · CONSUMER / WORKER</span>
+      <span class="speaker-tag">Luiz Augusto Farias Hora</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Worker: <code class="inline">prefetch</code> (QoS) e consumo com <code class="inline">noAck: false</code></h2>
+      <pre class="code-block">// src/consumer/worker.js — Controle de fluxo e ACK manual
+await channel.prefetch(config.prefetchCount); // PREFETCH_COUNT=1
+
+await channel.consume(TOPOLOGY.MAIN_QUEUE, async (msg) =&gt; {
+  await handleMessage(channel, msg);
+}, { noAck: false });</pre>
+      <ul class="clean-list">
+        <li><strong><code class="inline">prefetch = 1</code>:</strong> puxa 1 pedido por vez, evitando sobrecarga durante rajadas.</li>
+        <li><strong><code class="inline">noAck: false</code>:</strong> mensagem só sai da fila quando o trabalho pesado termina.</li>
+        <li><strong>Controle em PaaS:</strong> rotas <code class="inline">/control/pause</code> e <code class="inline">/control/resume</code> pausam o Worker na Cena 3.</li>
+      </ul>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/consumer/worker.js</span>
+      <span>Slide 25 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 26: CÓDIGO ACK VS NACK -> DLQ -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 3 · ACK VS NACK -> DLQ</span>
+      <span class="speaker-tag">Luiz Augusto Farias Hora</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Sucesso (<code class="inline">ACK</code>) vs. Falha controlada (<code class="inline">NACK</code> para DLQ)</h2>
+      <pre class="code-block">// src/consumer/messageHandler.js — Sem travar a fila principal
+try {
+  await processOrderFn(order, { delayMs });
+  channel.ack(msg);
+} catch (err) {
+  channel.nack(msg, false, false); // requeue=false -> pedidos.dlx -> pedidos.dlq
+}</pre>
+      <div class="grid-2">
+        <div class="card card-green">
+          <h3>Fluxo ACK</h3>
+          <p>Gera código do comprovante e notifica cliente sem erro.</p>
+        </div>
+        <div class="card card-red">
+          <h3>Fluxo DLQ</h3>
+          <p>Dispara com <code class="inline">simularFalha: true</code>, <code class="inline">@erro.local</code>, valor R$ 0 ou JSON quebrado.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/consumer/messageHandler.js · tests/messageHandler.test.js</span>
+      <span>Slide 26 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 27: OBSERVABILIDADE -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 3 · OBSERVABILIDADE</span>
+      <span class="speaker-tag">Luiz Augusto Farias Hora</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Observabilidade ao vivo em 3 camadas integradas</h2>
+      <div class="grid-3" style="flex:1;">
+        <div class="card card-orange">
+          <h3>CloudAMQP UI</h3>
+          <p>Taxas de Publish, Deliver e Ack em tempo real.</p>
+          <p>Contadores <code class="inline">Ready</code>, <code class="inline">Unacked</code> e payloads na DLQ.</p>
+        </div>
+        <div class="card card-blue">
+          <h3>Painel Web ao Vivo</h3>
+          <p>Diagrama SVG interativo acendendo por cena.</p>
+          <p>Feed SSE ao vivo e botão <strong>Inspecionar DLQ</strong>.</p>
+        </div>
+        <div class="card card-green">
+          <h3>Terminal e CLI</h3>
+          <p>Logs claros <code class="inline">[Worker][ACK]</code> e <code class="inline">[NACK -&gt; DLQ]</code>.</p>
+          <p>Auditoria e reenvio com <code class="inline">dlq:inspect</code> e <code class="inline">dlq:reprocess</code>.</p>
+        </div>
+      </div>
+      <div class="info-strip">
+        Inspecionar a DLQ via API ou Painel lê as mensagens sem removê-las da fila de erro.
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>src/consumer/dlqInspector.js · src/public/app.js</span>
+      <span>Slide 27 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 28: ERROS REAIS NO CAMINHO -->
+  <section class="slide">
+    <div class="slide-top">
+      <span class="block-tag">PROJETO REAL 3 · ERROS REAIS ENFRENTADOS</span>
+      <span class="speaker-tag">Luiz Augusto Farias Hora</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Erros reais no caminho e como resolvemos</h2>
+      <table class="slide-table">
+        <thead>
+          <tr>
+            <th>Erro Real</th>
+            <th>Causa Raiz</th>
+            <th>Solução no Projeto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Erro TLS no CloudAMQP</strong></td>
+            <td>Uso de <code class="inline">amqp://</code> sem criptografia</td>
+            <td>Troca para <code class="inline">amqps://</code> + alerta <code class="inline">tlsWarning</code></td>
+          </tr>
+          <tr>
+            <td><strong><code class="inline">PRECONDITION_FAILED</code></strong></td>
+            <td>Fila redeclarada sem mesmos args DLX</td>
+            <td>Topologia única em <code class="inline">topology.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>Limite do free tier (20 TCP)</strong></td>
+            <td>Abrir conexão por requisição HTTP</td>
+            <td>Singleton <code class="inline">RabbitMQManager</code> por processo</td>
+          </tr>
+          <tr>
+            <td><strong>Loop infinito no Worker</strong></td>
+            <td>Uso de <code class="inline">nack(..., true)</code> com requeue</td>
+            <td><code class="inline">nack(msg, false, false)</code> enviando à DLQ</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Seção 7 do README.md</span>
+      <span>Slide 28 / 29</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 29: CONCLUSÃO E CHAMADA PARA DEMO -->
+  <section class="slide slide-dark">
+    <div class="slide-top">
+      <span class="block-tag">CONCLUSÃO · TRANSIÇÃO PARA DEMO AO VIVO</span>
+      <span class="speaker-tag">Luiz Augusto Farias Hora</span>
+    </div>
+    <div class="slide-body">
+      <h2 class="slide-title">Quando usar vs. quando NÃO usar RabbitMQ</h2>
+      <div class="grid-2">
+        <div class="card" style="background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.18); color:#F8FAFC;">
+          <h3 style="color:#86EFAC;">Use RabbitMQ em PaaS quando</h3>
+          <p style="color:#F8FAFC;">Há tarefas lentas (comprovantes, e-mail), picos de tráfego e necessidade de DLQ.</p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.18); color:#F8FAFC;">
+          <h3 style="color:#FCA5A5;">NÃO use quando</h3>
+          <p style="color:#F8FAFC;">É CRUD simples síncrono ou log de streaming massivo de longo prazo (Kafka).</p>
+        </div>
+      </div>
+      <div class="card" style="background:rgba(255,102,0,0.16); border-color:#FF6600; color:#FFFFFF;">
+        <h3 style="color:#FDBA74;">Vamos para a Demonstração ao Vivo</h3>
+        <p style="color:#FFFFFF;">1. CloudAMQP no ar · 2. Fluxo feliz 202 + ACK · 3. Rajada 25 pedidos (Worker pausado) · 4. Falha + DLQ</p>
+      </div>
+      <p style="margin:0; font-size:16px; color:#CBD5E1;">
+        <strong>Referências:</strong> rabbitmq.com/docs · rabbitmq.com/tutorials · cloudamqp.com/docs · NIST SP 800-145
+      </p>
+    </div>
+    <div class="slide-footer">
+      <span class="brand-foot">Pedidos PaaS · RabbitMQ</span>
+      <span>Obrigado! Demo ao vivo a seguir</span>
+      <span>Slide 29 / 29</span>
+    </div>
+  </section>
+</body>
+</html>

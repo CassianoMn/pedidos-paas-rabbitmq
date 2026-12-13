@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: pedidos-producer-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm run start:producer
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SYNC_PROCESSING_MS
+        value: "2000"
+      - key: AMQP_URL
+        sync: false
+
+  - type: web
+    name: pedidos-consumer-worker
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm run start:consumer
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PREFETCH_COUNT
+        value: "1"
+      - key: WORKER_PROCESSING_MS
+        value: "2000"
+      - key: AMQP_URL
+        sync: false

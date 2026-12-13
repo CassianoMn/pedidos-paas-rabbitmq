@@ -1,0 +1,21 @@
+flowchart LR
+    subgraph AppProducer["Aplicação Producer"]
+        P["Producer<br/>(1 Connection TCP + N Channels)"]
+    end
+
+    subgraph Broker["RabbitMQ Broker (PaaS / CloudAMQP)"]
+        subgraph Vhost["Virtual Host (/vhost) - Isolamento Lógico"]
+            EX["Exchange<br/>(Roteia por Tipo + Routing Key)"]
+            BD["Binding<br/>(Regra / Binding Key)"]
+            Q["Queue<br/>(Armazena até ACK)"]
+            EX -->|Binding Key| BD --> Q
+        end
+    end
+
+    subgraph AppConsumer["Aplicação Consumer"]
+        C["Consumer / Worker<br/>(1 Connection TCP + Channels)"]
+    end
+
+    P -->|"Publica com Routing Key<br/>(Nunca direto na Queue)"| EX
+    Q -->|"Entrega controlada (Prefetch)"| C
+    C -.->|"basic.ack / basic.nack"| Q

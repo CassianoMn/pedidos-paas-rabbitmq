@@ -1,0 +1,59 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: pedidos-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - pedidos-net
+
+  producer:
+    build:
+      context: .
+      dockerfile: Dockerfile.producer
+    container_name: pedidos-producer
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672
+      SYNC_PROCESSING_MS: 2000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pedidos-net
+
+  consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile.consumer
+    container_name: pedidos-consumer
+    ports:
+      - "3001:3001"
+    environment:
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672
+      PREFETCH_COUNT: 1
+      WORKER_PROCESSING_MS: 2000
+      WORKER_HEALTH_PORT: 3001
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - pedidos-net
+
+networks:
+  pedidos-net:
+    driver: bridge
