@@ -53,7 +53,6 @@ html, body {
   padding: 0 24px;
 }
 
-/* Barra superior em linha única */
 .topbar {
   background-color: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -119,7 +118,6 @@ html, body {
 .status-pending { color: var(--warning); }
 .status-offline { color: var(--danger); }
 
-/* Área principal */
 .main-workspace {
   padding-top: 24px;
   padding-bottom: 48px;
@@ -153,7 +151,6 @@ html, body {
   font-weight: 500;
 }
 
-/* Faixa plana de métricas separada por divisores 1px */
 .metrics-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -192,7 +189,6 @@ html, body {
   word-break: break-word;
 }
 
-/* Diagrama SVG interativo */
 .topology-section {
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -301,7 +297,6 @@ html, body {
   text-anchor: middle;
 }
 
-/* Grid principal de operação */
 .workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
@@ -504,7 +499,6 @@ button:disabled {
   cursor: wait;
 }
 
-/* Gráfico comparativo síncrono vs assíncrono */
 .compare-actions {
   margin-bottom: 18px;
 }
@@ -560,7 +554,6 @@ button:disabled {
   color: var(--text);
 }
 
-/* Inspetor DLQ */
 .dlq-inspector {
   margin-top: 20px;
   padding-top: 18px;
@@ -608,7 +601,6 @@ button:disabled {
   font-size: var(--text-sm);
 }
 
-/* Visor de resposta JSON */
 .response-viewer {
   border-top: 1px solid var(--border);
   padding: 18px 20px 20px;
@@ -648,7 +640,6 @@ button:disabled {
   word-break: break-word;
 }
 
-/* Feed em tempo real */
 .feed-head {
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
@@ -707,7 +698,6 @@ button:disabled {
   font-size: var(--text-sm);
 }
 
-/* Responsividade */
 @media (max-width: 1024px) {
   .metrics-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));

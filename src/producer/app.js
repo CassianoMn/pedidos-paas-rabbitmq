@@ -10,17 +10,6 @@ import { validateAndBuildOrder } from '../domain/orderSchema.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-/**
- * Cria a instância configurada do Express com todas as rotas da API Producer e Painel Web.
- * Recebe dependências por injeção para permitir testes unitários e de integração sem broker real.
- *
- * @param {object} deps
- * @param {object} deps.broker
- * @param {object} deps.publisher
- * @param {object} deps.config
- * @param {EventEmitter} [deps.eventBus]
- * @param {typeof processOrderHeavyWork} [deps.processOrderFn]
- */
 export function createApp({
   broker,
   publisher,

@@ -2,12 +2,6 @@ import amqplib from 'amqplib';
 import { maskAmqpUrl } from './env.js';
 import { TOPOLOGY, assertTopology } from './topology.js';
 
-/**
- * Adiciona o parâmetro heartbeat à URL AMQP caso ainda não exista.
- * @param {string} rawUrl
- * @param {number} heartbeat
- * @returns {string}
- */
 function withHeartbeat(rawUrl, heartbeat) {
   try {
     const parsed = new URL(rawUrl);
@@ -20,20 +14,7 @@ function withHeartbeat(rawUrl, heartbeat) {
   }
 }
 
-/**
- * Gerenciador singleton de conexão e canal AMQP com reconexão automática e backoff exponencial.
- * Mantém uma única Connection TCP multiplexada por processo, conforme boas práticas do RabbitMQ.
- */
 export class RabbitMQManager {
-  /**
-   * @param {object} options
-   * @param {string} options.amqpUrl
-   * @param {number} [options.heartbeat]
-   * @param {number} [options.reconnectBaseMs]
-   * @param {number} [options.reconnectMaxMs]
-   * @param {Console} [options.logger]
-   * @param {(channel: import('amqplib').ConfirmChannel) => Promise<void>} [options.onChannelReady]
-   */
   constructor({
     amqpUrl,
     heartbeat = 60,
@@ -60,10 +41,6 @@ export class RabbitMQManager {
     this.reconnectTimer = null;
   }
 
-  /**
-   * Inicia conexão com o RabbitMQ sem derrubar o servidor HTTP em caso de indisponibilidade inicial.
-   * @returns {Promise<boolean>}
-   */
   async connect() {
     if (this.closing) return false;
 
@@ -147,10 +124,6 @@ export class RabbitMQManager {
     }
   }
 
-  /**
-   * Retorna o ConfirmChannel ativo ou lança erro amigável caso o broker esteja offline.
-   * @returns {import('amqplib').ConfirmChannel}
-   */
   ensureChannel() {
     if (!this.connected || !this.channel) {
       throw new Error(
@@ -162,9 +135,6 @@ export class RabbitMQManager {
     return this.channel;
   }
 
-  /**
-   * Consulta em tempo real a profundidade e consumidores das filas principais e DLQ.
-   */
   async checkQueues() {
     if (!this.connected || !this.channel) {
       return null;
@@ -191,12 +161,6 @@ export class RabbitMQManager {
     }
   }
 
-  /**
-   * Lê até `limit` mensagens da fila especificada (por padrão DLQ) sem removê-las,
-   * utilizando um canal temporário na mesma conexão TCP e devolvendo todas com nack(requeue=true).
-   * @param {string} [queueName]
-   * @param {number} [limit]
-   */
   async peekQueue(queueName = TOPOLOGY.DLQ_QUEUE, limit = 10) {
     if (!this.connected || !this.connection) {
       throw new Error('Broker RabbitMQ desconectado para inspeção da fila.');
@@ -245,20 +209,15 @@ export class RabbitMQManager {
         try {
           tempChannel.nack(collected[i], false, true);
         } catch {
-          // O fechamento do canal também devolve qualquer mensagem não confirmada à fila.
         }
       }
       try {
         await tempChannel.close();
       } catch {
-        // Ignora erro ao fechar canal já encerrado.
       }
     }
   }
 
-  /**
-   * Retorna resumo sanitizado do estado de conexão para a API de saúde.
-   */
   getStatus() {
     return {
       connected: this.connected,
@@ -271,9 +230,6 @@ export class RabbitMQManager {
     };
   }
 
-  /**
-   * Encerra canal e conexão de forma graciosa no desligamento do processo.
-   */
   async close() {
     this.closing = true;
     if (this.reconnectTimer) {
@@ -289,7 +245,6 @@ export class RabbitMQManager {
       try {
         await this.channel.close();
       } catch {
-        // Canal pode já estar fechado.
       }
       this.channel = null;
     }
@@ -298,7 +253,6 @@ export class RabbitMQManager {
       try {
         await this.connection.close();
       } catch {
-        // Conexão pode já estar fechada.
       }
       this.connection = null;
     }

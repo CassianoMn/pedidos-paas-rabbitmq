@@ -87,7 +87,6 @@
             </marker>
           </defs>
 
-          <!-- Linhas de ligação -->
           <path id="edge-producer-exchange" class="flow-edge" d="M165 62 L235 62" marker-end="url(#arrow-neutral)" />
           <path id="edge-exchange-queue" class="flow-edge" d="M405 62 L495 62" marker-end="url(#arrow-neutral)" />
           <path id="edge-queue-worker" class="flow-edge" d="M685 62 L755 62" marker-end="url(#arrow-neutral)" />
@@ -100,7 +99,6 @@
           <text x="765" y="132" class="edge-label">NACK (requeue=false)</text>
           <text x="450" y="132" class="edge-label">pedido.falha</text>
 
-          <!-- Nós -->
           <g id="node-producer" class="flow-node" transform="translate(15, 28)">
             <rect width="150" height="68" rx="8" />
             <text x="75" y="29" class="node-title">Producer API</text>
@@ -157,7 +155,6 @@
           </button>
         </div>
 
-        <!-- Painel 1: Pedido Único -->
         <div id="panel-single" class="tab-panel active">
           <h2>Disparar pedido assíncrono (202 Accepted)</h2>
           <p class="panel-desc">
@@ -189,7 +186,6 @@
           </form>
         </div>
 
-        <!-- Painel 2: Comparativo Síncrono vs Assíncrono -->
         <div id="panel-compare" class="tab-panel" hidden>
           <h2>Comparativo prático de latência (Slide 24)</h2>
           <p class="panel-desc">
@@ -225,7 +221,6 @@
           </div>
         </div>
 
-        <!-- Painel 3: Rajada de Carga -->
         <div id="panel-burst" class="tab-panel" hidden>
           <h2>Pico de carga e retenção em fila (Cena 3)</h2>
           <p class="panel-desc">
@@ -264,7 +259,6 @@
           </form>
         </div>
 
-        <!-- Painel 4: Falha Controlada e DLQ -->
         <div id="panel-dlq" class="tab-panel" hidden>
           <h2>Falha controlada e Dead Letter Queue (Cena 4)</h2>
           <p class="panel-desc">

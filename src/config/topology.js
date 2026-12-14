@@ -1,7 +1,3 @@
-/**
- * Topologia oficial do RabbitMQ para o sistema de pedidos de e-commerce.
- * Producer e Consumer devem declarar exatamente os mesmos argumentos para evitar PRECONDITION_FAILED.
- */
 export const TOPOLOGY = Object.freeze({
   MAIN_EXCHANGE: 'pedidos.exchange',
   MAIN_EXCHANGE_TYPE: 'direct',
@@ -13,11 +9,6 @@ export const TOPOLOGY = Object.freeze({
   DLQ_QUEUE: 'pedidos.dlq'
 });
 
-/**
- * Declara exchanges, filas duráveis, argumentos de Dead Letter Exchange (DLX) e bindings.
- * @param {import('amqplib').Channel} channel
- * @returns {Promise<typeof TOPOLOGY>}
- */
 export async function assertTopology(channel) {
   await channel.assertExchange(TOPOLOGY.DLX_EXCHANGE, TOPOLOGY.DLX_EXCHANGE_TYPE, {
     durable: true

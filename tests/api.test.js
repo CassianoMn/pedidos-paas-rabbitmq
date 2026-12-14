@@ -152,7 +152,7 @@ test('POST /api/pedidos/sincrono, POST /api/pedidos/lote e GET /api/dlq/peek res
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cliente: { nome: 'Paulo Arthur', email: 'paulo@pedidos-demo.dev' },
+        cliente: { nome: 'Cassiano Menezes', email: 'cassiano@pedidos-demo.dev' },
         itens: [{ produto: 'Cadeira', quantidade: 1, precoUnitario: 899 }]
       })
     });

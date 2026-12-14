@@ -1,14 +1,6 @@
 import { TOPOLOGY } from '../config/topology.js';
 import { processOrderHeavyWork } from '../domain/orderProcessor.js';
 
-/**
- * Cria o handler de mensagens do Consumer/Worker com ACK manual e roteamento de falhas para a DLQ.
- *
- * @param {object} [options]
- * @param {typeof processOrderHeavyWork} [options.processOrderFn]
- * @param {number} [options.delayMs]
- * @param {Console} [options.logger]
- */
 export function createMessageHandler({
   processOrderFn = processOrderHeavyWork,
   delayMs = 2000,

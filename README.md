@@ -11,10 +11,9 @@ Aplicação prática dos conceitos oficiais de **Platform as a Service (PaaS)** 
 
 | Integrante | Bloco na Apresentação | Slides | Tempo | Responsabilidade Principal |
 | :--- | :--- | :---: | :---: | :--- |
-| **Eduardo de Jesus Santos** | Abertura, Agenda e Teoria 1: PaaS e Core AMQP 0-9-1 | 1 a 6 | ~8 min | Diagrama teórico, guia visual e consolidação das referências oficiais |
+| **Eduardo de Jesus Santos** | Abertura, Agenda e Teoria 1: PaaS e Core AMQP 0-9-1 | 1 a 6 | ~8 min | Diagrama teórico e consolidação das referências oficiais |
 | **Luan de Santana Costa** | Teoria 2: Exchanges, Roteamento e Padrões | 7 a 11 | ~8 min | Validação de roteamento, `divisao-slides.txt` e cronometragem do ensaio |
-| **Paulo Arthur Ribeiro Santos** | Teoria 3: Confiabilidade, Prefetch, DLQ e Segurança | 12 a 16 | ~8 min | Estruturação do `README.md`, passos reproduzíveis, prints e erros reais |
-| **Cassiano Menezes Silva Santos** | Projeto Real 1: Problema, Arquitetura e Infra PaaS | 17 a 20 | ~7 min | Estrutura do repositório, diagrama do projeto, CloudAMQP e deploy PaaS |
+| **Cassiano Menezes Silva Santos** | Teoria 3 (Confiabilidade, Prefetch, DLQ e Segurança) e Projeto Real 1 (Problema, Arquitetura e Infra PaaS) | 12 a 20 | ~15 min | Estrutura do repositório, `README.md`, prints, diagrama do projeto, CloudAMQP e deploy PaaS |
 | **Luidy Vitor dos Santos** | Projeto Real 2: Implementação do Producer (API) | 21 a 24 | ~7 min | API Express + Publisher persistente (`202 Accepted`) e scripts de carga |
 | **Luiz Augusto Farias Hora** | Projeto Real 3: Consumer (Worker), DLQ e Erros Reais | 25 a 29 | ~8 min | Worker com `manual ack`, `prefetch`, DLQ, observabilidade e chamada da Demo |
 
@@ -187,8 +186,6 @@ O arquivo [render.yaml](render.yaml) define os dois serviços (`pedidos-producer
 - **Coleção Postman:** [scripts/postman-collection.json](scripts/postman-collection.json)
 - **Scripts curl / PowerShell:** [scripts/demo-curl.ps1](scripts/demo-curl.ps1) e [scripts/demo-curl.sh](scripts/demo-curl.sh)
 
-Roteiro completo das 4 cenas e guia de ensaio em [docs/roteiro-demo-e-ensaio.md](docs/roteiro-demo-e-ensaio.md).
-
 ---
 
 ## 5. Estrutura do Repositório
@@ -228,13 +225,9 @@ Seminario2_TEES/
 │   └── export-slides-pdf.ps1      # Exporta docs/slides.html para docs/slides.pdf
 ├── tests/                         # Suíte automatizada (node:test + assert)
 └── docs/
-    ├── slides.html                # Apresentação completa (29 slides)
     ├── slides.pdf                 # PDF congelado dos 29 slides
     ├── divisao-slides.txt         # Divisão oficial dos slides por integrante
-    ├── guia-visual-slides.md      # Padrão visual dos 29 slides
     ├── referencias-oficiais.md    # Links oficiais RabbitMQ, CloudAMQP e NIST
-    ├── roteiros-fala.md           # Roteiro cronometrado dos 6 integrantes
-    ├── roteiro-demo-e-ensaio.md   # Roteiro das 4 cenas + tabela de ensaio
     ├── diagramas/                 # Diagramas Mermaid (.mmd)
     └── prints/                    # Capturas reais do painel, logs e DLQ
 ```

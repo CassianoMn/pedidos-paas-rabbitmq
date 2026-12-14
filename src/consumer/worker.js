@@ -154,7 +154,6 @@ async function shutdown(signal) {
     try {
       await broker.channel.cancel(state.consumerTag);
     } catch {
-      // Ignora erro caso o canal já esteja fechado.
     }
   }
   if (healthServer) {

@@ -160,7 +160,6 @@ async function refreshHealth() {
   }
 }
 
-// Navegação por abas segmentadas
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.tab;
@@ -181,7 +180,6 @@ document.getElementById('btn-refresh-health').addEventListener('click', () => {
   void refreshHealth();
 });
 
-// Cena 2: Pedido único assíncrono (202 Accepted)
 document.getElementById('form-single').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -223,7 +221,6 @@ document.getElementById('form-single').addEventListener('submit', async (event) 
   }
 });
 
-// Slide 23: Comparativo Síncrono vs Assíncrono
 document.getElementById('btn-run-compare').addEventListener('click', async (event) => {
   const btn = event.currentTarget;
   btn.disabled = true;
@@ -292,7 +289,6 @@ document.getElementById('btn-run-compare').addEventListener('click', async (even
   }
 });
 
-// Cena 3: Rajada de carga
 document.getElementById('form-burst').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -326,7 +322,6 @@ document.getElementById('form-burst').addEventListener('submit', async (event) =
   }
 });
 
-// Cena 4: Falha controlada e DLQ
 document.getElementById('form-dlq').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -410,7 +405,6 @@ document.getElementById('btn-peek-dlq').addEventListener('click', async (event) 
   }
 });
 
-// Conectar SSE em tempo real
 function connectSse() {
   const source = new EventSource('/api/events');
 

@@ -2,11 +2,6 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-/**
- * Mascara usuário e senha da URL AMQP para exibição segura em logs e endpoints de saúde.
- * @param {string} rawUrl
- * @returns {string}
- */
 export function maskAmqpUrl(rawUrl) {
   if (!rawUrl) return 'não configurada';
   try {
@@ -21,13 +16,6 @@ export function maskAmqpUrl(rawUrl) {
   }
 }
 
-/**
- * Analisa string inteira de variável de ambiente com valor padrão seguro.
- * @param {unknown} value
- * @param {number} fallback
- * @param {number} min
- * @returns {number}
- */
 function parseIntEnv(value, fallback, min = 0) {
   if (value === undefined || value === null || value === '') return fallback;
   const parsed = Number.parseInt(String(value), 10);
@@ -35,10 +23,6 @@ function parseIntEnv(value, fallback, min = 0) {
   return parsed;
 }
 
-/**
- * Carrega e valida as configurações do projeto a partir de variáveis de ambiente.
- * @param {Record<string, unknown>} overrides
- */
 export function loadConfig(overrides = {}) {
   const amqpUrl = String(overrides.amqpUrl ?? process.env.AMQP_URL ?? '').trim();
   const port = parseIntEnv(overrides.port ?? process.env.PORT, 3000, 1);

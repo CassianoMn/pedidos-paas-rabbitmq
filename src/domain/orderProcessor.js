@@ -1,11 +1,4 @@
-/**
- * Erro de negócio/processamento lançado durante o trabalho pesado do pedido.
- */
 export class OrderProcessingError extends Error {
-  /**
-   * @param {string} message
-   * @param {string} [code]
-   */
   constructor(message, code = 'ORDER_PROCESSING_ERROR') {
     super(message);
     this.name = 'OrderProcessingError';
@@ -13,25 +6,10 @@ export class OrderProcessingError extends Error {
   }
 }
 
-/**
- * Aguarda o tempo informado em milissegundos.
- * @param {number} ms
- * @returns {Promise<void>}
- */
 function defaultSleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/**
- * Simula o processamento pesado do pedido:
- * geração de comprovante fiscal e envio de notificação/e-mail ao cliente.
- * Também aplica regras de falha controlada para demonstrar NACK + DLQ na Cena 4.
- *
- * @param {object} order
- * @param {object} [options]
- * @param {number} [options.delayMs]
- * @param {(ms: number) => Promise<void>} [options.sleepFn]
- */
 export async function processOrderHeavyWork(
   order,
   { delayMs = 2000, sleepFn = defaultSleep } = {}

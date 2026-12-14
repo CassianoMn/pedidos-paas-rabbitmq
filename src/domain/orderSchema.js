@@ -1,21 +1,11 @@
 import crypto from 'node:crypto';
 
-/**
- * Gera um identificador legível e único de pedido no formato PED-YYYY-XXXXXX.
- * @returns {string}
- */
 export function generateOrderId() {
   const year = new Date().getFullYear();
   const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
   return `PED-${year}-${suffix}`;
 }
 
-/**
- * Valida e normaliza a entrada de criação de pedido para Producer e fluxo síncrono.
- * Aceita tanto o formato estruturado (`cliente` + `itens`) quanto atalho simples (`clienteNome`, `clienteEmail`, `produto`, `valorTotal`).
- * @param {unknown} rawInput
- * @returns {{ ok: true, order: object } | { ok: false, errors: string[] }}
- */
 export function validateAndBuildOrder(rawInput) {
   if (!rawInput || typeof rawInput !== 'object' || Array.isArray(rawInput)) {
     return {
@@ -24,7 +14,7 @@ export function validateAndBuildOrder(rawInput) {
     };
   }
 
-  const input = /** @type {Record<string, any>} */ (rawInput);
+  const input = rawInput;
   const errors = [];
 
   const nome = String(input.cliente?.nome ?? input.clienteNome ?? '').trim();

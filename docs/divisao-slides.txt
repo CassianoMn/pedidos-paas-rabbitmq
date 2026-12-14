@@ -3,7 +3,6 @@ Divisao de Slides por Integrante:
 
 - Eduardo de Jesus Santos: Slides 1 a 6
 - Luan de Santana Costa: Slides 7 a 11
-- Paulo Arthur Ribeiro Santos: Slides 12 a 16
-- Cassiano Menezes Silva Santos: Slides 17 a 20
+- Cassiano Menezes Silva Santos: Slides 12 a 20
 - Luidy Vitor dos Santos: Slides 21 a 24
 - Luiz Augusto Farias Hora: Slides 25 a 29
